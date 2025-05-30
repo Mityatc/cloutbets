@@ -22,6 +22,8 @@ function CreatePool() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [transactionStatus, setTransactionStatus] = useState(null);
+  const [currentMetrics, setCurrentMetrics] = useState(null);
+  const [minimumTarget, setMinimumTarget] = useState(1);
 
   const extractYouTubeVideoId = (url) => {
     if (!url) return null;
@@ -159,31 +161,81 @@ function CreatePool() {
 
   useEffect(() => {
     const loadMetrics = async () => {
-      if (!contentUrl) return;
+      if (!contentUrl) {
+        setCurrentMetrics(null);
+        setMinimumTarget(1);
+        return;
+      }
       
       setIsLoading(true);
       try {
+        let metrics = null;
+        let currentValue = 0;
+
         if (platform === 'youtube') {
           const videoId = extractYouTubeVideoId(contentUrl);
           if (videoId) {
-            const metrics = await fetchYouTubeMetrics(videoId);
-            setVideoMetrics(metrics);
+            metrics = await fetchYouTubeMetrics(videoId);
+            if (metrics) {
+              // Get current value based on selected metric
+              currentValue = metrics[metric] || 0;
+              setVideoMetrics(metrics);
+            }
           }
         } else if (platform === 'reddit') {
           const postId = extractRedditPostId(contentUrl);
           if (postId) {
-            const metrics = await fetchRedditMetrics(postId);
-            setRedditMetrics(metrics);
+            metrics = await fetchRedditMetrics(postId);
+            if (metrics) {
+              // Get current value based on selected metric
+              currentValue = metric === 'upvotes' ? (metrics.score || 0) : (metrics.num_comments || 0);
+              setRedditMetrics(metrics);
+            }
+          }
+        } else if (platform === 'twitter') {
+          // Fetch real Twitter metrics from backend
+          try {
+            const tweetId = contentUrl.match(/status\/(\d+)/)?.[1];
+            if (tweetId) {
+              const response = await fetch(`http://localhost:3001/api/twitter/${tweetId}/${metric}`);
+              if (response.ok) {
+                const data = await response.json();
+                currentValue = data.count || 0;
+                console.log(`🐦 Current Twitter ${metric}:`, currentValue);
+              } else {
+                console.log('Twitter API call failed, using 0 as current value');
+                currentValue = 0;
+              }
+            }
+          } catch (error) {
+            console.error('Error fetching Twitter metrics:', error);
+            currentValue = 0;
           }
         }
+
+        setCurrentMetrics({ [metric]: currentValue });
+        
+        // Set minimum target to current value + 1
+        const newMinimumTarget = currentValue + 1;
+        setMinimumTarget(newMinimumTarget);
+        
+        // Update target if it's less than minimum
+        if (parseInt(target) < newMinimumTarget) {
+          setTarget(newMinimumTarget.toString());
+        }
+
+        console.log(`📊 Current ${platform} ${metric}:`, currentValue, '| Minimum target:', newMinimumTarget);
+        
       } catch (error) {
         console.error('Error loading metrics:', error);
+        setCurrentMetrics(null);
+        setMinimumTarget(1);
       }
       setIsLoading(false);
     };
 
     loadMetrics();
-  }, [contentUrl, platform]);
+  }, [contentUrl, platform, metric]);
 
   // Update metric when platform changes
   useEffect(() => {
@@ -228,42 +280,47 @@ function CreatePool() {
     setTransactionStatus('Preparing transaction...');
 
     try {
-      // Convert platform string to proper enum format
+      // Validate target is greater than current metrics
+      if (parseInt(target) < minimumTarget) {
+        throw new Error(`Target must be at least ${minimumTarget} (current ${metric} + 1)`);
+      }
+
+      // Convert platform string to match backend schema (lowercase strings)
       let platformEnum;
       switch (platform.toLowerCase()) {
         case 'twitter':
-          platformEnum = 'Twitter'; // PascalCase to match enum variant names
+          platformEnum = 'twitter';
           break;
         case 'youtube':
-          platformEnum = 'YouTube';
+          platformEnum = 'youtube';
           break;
         case 'reddit':
-          platformEnum = 'Reddit';
+          platformEnum = 'reddit';
           break;
         case 'spotify':
-          platformEnum = 'Spotify';
+          platformEnum = 'spotify';
           break;
         case 'apple':
-          platformEnum = 'AppleMusic';
+          platformEnum = 'apple';
           break;
         default:
           throw new Error('Invalid platform');
       }
 
-      // Convert metric string to proper enum format
+      // Convert metric string to match backend schema (lowercase strings)
       let metricEnum;
       switch (metric.toLowerCase()) {
         case 'likes':
-          metricEnum = 'Likes';
+          metricEnum = 'likes';
           break;
         case 'comments':
-          metricEnum = 'Comments';
+          metricEnum = 'comments';
           break;
         case 'views':
-          metricEnum = 'Views';
+          metricEnum = 'views';
           break;
         case 'upvotes':
-          metricEnum = 'Upvotes';
+          metricEnum = 'upvotes';
           break;
         default:
           throw new Error('Invalid metric type');
@@ -415,223 +472,367 @@ function CreatePool() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-2xl">
-      <h1 className="text-3xl font-bold text-white mb-8">Create New Pool</h1>
-      
-      {error && (
-        <div className="bg-red-500/10 border border-red-500 text-red-500 px-4 py-3 rounded-lg mb-6">
-          <p className="font-semibold">Error:</p>
-          <p>{error}</p>
-        </div>
-      )}
-
-      {transactionStatus && (
-        <div className="bg-blue-500/10 border border-blue-500 text-blue-500 px-4 py-3 rounded-lg mb-6">
-          <p className="font-semibold">Status:</p>
-          <p>{transactionStatus}</p>
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="mb-6">
-          <label className="block text-white mb-2">Platform</label>
-          <select
-            value={platform}
-            onChange={handleChange}
-            name="platform"
-            className="w-full p-3 rounded-lg bg-white/5 border border-white/10 text-white"
-            required
-          >
-            <option value="twitter">Twitter</option>
-            <option value="youtube">YouTube</option>
-            <option value="spotify">Spotify</option>
-            <option value="apple">Apple Music</option>
-            <option value="reddit">Reddit</option>
-          </select>
-        </div>
-
-        <div className="mb-6">
-          <label className="block text-white mb-2">Content URL</label>
-          <input
-            type="text"
-            value={contentUrl}
-            onChange={handleChange}
-            name="contentUrl"
-            className="w-full p-3 rounded-lg bg-white/5 border border-white/10 text-white"
-            placeholder={
-              platform === 'twitter' ? 'Enter tweet URL' :
-              platform === 'youtube' ? 'Enter YouTube video URL' :
-              platform === 'spotify' ? 'Enter Spotify track URL' :
-              platform === 'apple' ? 'Enter Apple Music track URL' :
-              'Enter content URL'
-            }
-            required
-          />
-        </div>
-
-        {contentUrl && (
-          <div className="mb-6">
-            <h3 className="text-lg font-medium text-white mb-3">Content Preview</h3>
-            {renderContentPreview()}
-            {isLoading && (
-              <div className="mt-4 text-center text-white/60">
-                Loading metrics...
-              </div>
-            )}
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 p-4">
+      <div className="max-w-7xl mx-auto">
+        <h1 className="text-2xl font-bold text-white mb-4 text-center">Create New Pool</h1>
+        
+        {error && (
+          <div className="bg-red-500/10 border border-red-500 text-red-500 px-3 py-2 rounded-lg mb-3 text-sm">
+            <p className="font-semibold">Error:</p>
+            <p>{error}</p>
           </div>
         )}
 
-        <div className="mb-6">
-          <label className="block text-white mb-2">Pool Title</label>
-          <input
-            type="text"
-            value={title}
-            onChange={handleChange}
-            name="title"
-            className="w-full p-3 rounded-lg bg-white/5 border border-white/10 text-white"
-            placeholder="Enter pool title"
-            required
-          />
-        </div>
-
-        <div className="mb-6">
-          <label className="block text-white mb-2">Description</label>
-          <textarea
-            value={description}
-            onChange={handleChange}
-            name="description"
-            className="w-full p-3 rounded-lg bg-white/5 border border-white/10 text-white"
-            placeholder="Describe what users are betting on"
-            rows="3"
-            required
-          />
-        </div>
-
-        <div className="mb-6">
-          <label className="block text-white mb-2">Metric to Bet On</label>
-          <select
-            value={metric}
-            onChange={handleChange}
-            name="metric"
-            className="w-full p-3 rounded-lg bg-white/5 border border-white/10 text-white"
-            required
-          >
-            {getPlatformMetrics(platform).map(option => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="mb-6">
-          <label className="block text-white mb-2">Target Amount</label>
-          <input
-            type="number"
-            value={target}
-            onChange={handleChange}
-            name="target"
-            className="w-full p-3 rounded-lg bg-white/5 border border-white/10 text-white"
-            placeholder={`Enter target number of ${metric}`}
-            min="1"
-            required
-          />
-        </div>
-
-        <div className="mb-6">
-          <label className="block text-white mb-2">Your Initial Bet</label>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-white/60 text-sm mb-2">Bet Side</label>
-              <select
-                value={initialBetSide}
-                onChange={handleChange}
-                name="initialBetSide"
-                className="w-full p-3 rounded-lg bg-white/5 border border-white/10 text-white"
-                required
-              >
-                <option value="favor">🚀 Moonshot</option>
-                <option value="against">💩 No Chance</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-white/60 text-sm mb-2">Amount (SOL)</label>
-              <input
-                type="number"
-                value={initialBetAmount}
-                onChange={handleChange}
-                name="initialBetAmount"
-                className="w-full p-3 rounded-lg bg-white/5 border border-white/10 text-white"
-                placeholder="Enter amount"
-                min="0.01"
-                step="0.01"
-                required
-              />
-            </div>
+        {transactionStatus && (
+          <div className="bg-blue-500/10 border border-blue-500 text-blue-500 px-3 py-2 rounded-lg mb-3 text-sm">
+            <p className="font-semibold">Status:</p>
+            <p>{transactionStatus}</p>
           </div>
-          
-          {/* Initial Bet Preview */}
-          {initialBetAmount && parseFloat(initialBetAmount) > 0 && (
-            <div className="mt-4 p-4 bg-white/5 rounded-lg border border-white/10">
-              <h4 className="text-sm font-medium text-white mb-2">💰 Initial Bet Preview</h4>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="text-center">
-                  <p className="text-white/60 text-sm">🚀 Moonshot</p>
-                  <p className="text-white font-semibold">
-                    {initialBetSide === 'favor' ? `${initialBetAmount} SOL` : '0 SOL'}
-                  </p>
-                </div>
-                <div className="text-center">
-                  <p className="text-white/60 text-sm">💩 No Chance</p>
-                  <p className="text-white font-semibold">
-                    {initialBetSide === 'against' ? `${initialBetAmount} SOL` : '0 SOL'}
-                  </p>
-                </div>
-              </div>
-              <div className="mt-2 text-center">
-                <p className="text-white/40 text-sm">
-                  Total Pool: {initialBetAmount} SOL
-                </p>
-              </div>
-              <div className="mt-3 p-2 bg-yellow-500/10 border border-yellow-500/20 rounded text-yellow-400 text-xs">
-                ⚠️ Your {initialBetAmount} SOL will be transferred to an escrow account when you create this pool.
-              </div>
-            </div>
-          )}
-        </div>
+        )}
 
-        <div className="mb-6">
-          <label className="block text-white mb-2">End Time</label>
-          <input
-            type="datetime-local"
-            value={endTime}
-            onChange={handleChange}
-            name="endTime"
-            className="w-full p-3 rounded-lg bg-white/5 border border-white/10 text-white"
-            required
-          />
-        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Left Column - Content Preview & Metrics */}
+          <div className="bg-gray-900/80 backdrop-blur-sm rounded-2xl border border-gray-700 p-4">
+            <h2 className="text-lg font-bold text-white mb-4 text-center">Content Preview & Metrics</h2>
+            
+            {contentUrl ? (
+              <div>
+                <div className="bg-gray-800/30 border border-gray-700 rounded-lg p-3 mb-4">
+                  <div className="max-h-64 overflow-hidden rounded-lg">
+                    {renderContentPreview()}
+                  </div>
+                  {isLoading && (
+                    <div className="mt-2 text-center text-white/60 text-sm">
+                      Loading metrics...
+                    </div>
+                  )}
+                </div>
 
-        <div className="flex justify-end space-x-4">
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="px-6 py-2 rounded-full text-white hover:bg-white/10 transition-colors"
-            disabled={isLoading}
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className={`bg-neon-green text-black px-6 py-2 rounded-full font-semibold ${
-              isLoading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-neon-green/90'
-            } transition-colors`}
-            disabled={isLoading}
-          >
-            {isLoading ? 'Creating...' : 'Create Pool'}
-          </button>
+                {/* Current Metrics Display */}
+                {currentMetrics && currentMetrics[metric] !== undefined && (
+                  <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-3">
+                    <h3 className="text-blue-400 font-semibold mb-2">📊 Current Metrics</h3>
+                    <div className="grid grid-cols-2 gap-4 text-sm">
+                      <div>
+                        <p className="text-white/60">Current {metric}:</p>
+                        <p className="text-white font-bold text-lg">{currentMetrics[metric].toLocaleString()}</p>
+                      </div>
+                      <div>
+                        <p className="text-white/60">Minimum Target:</p>
+                        <p className="text-green-400 font-bold text-lg">{minimumTarget.toLocaleString()}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Platform Specific Metrics */}
+                {platform === 'youtube' && videoMetrics && (
+                  <div className="mt-4 bg-red-500/10 border border-red-500/20 rounded-lg p-3">
+                    <h3 className="text-red-400 font-semibold mb-2">🎥 YouTube Stats</h3>
+                    <div className="grid grid-cols-3 gap-2 text-xs">
+                      <div className="text-center">
+                        <p className="text-white/60">Views</p>
+                        <p className="text-white font-semibold">{videoMetrics.views?.toLocaleString()}</p>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-white/60">Likes</p>
+                        <p className="text-white font-semibold">{videoMetrics.likes?.toLocaleString()}</p>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-white/60">Comments</p>
+                        <p className="text-white font-semibold">{videoMetrics.comments?.toLocaleString()}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Reddit Specific Metrics */}
+                {platform === 'reddit' && redditMetrics && (
+                  <div className="mt-4 bg-orange-500/10 border border-orange-500/20 rounded-lg p-3">
+                    <h3 className="text-orange-400 font-semibold mb-2">🔥 Reddit Stats</h3>
+                    <div className="grid grid-cols-3 gap-2 text-xs">
+                      <div className="text-center">
+                        <p className="text-white/60">Score</p>
+                        <p className="text-white font-semibold">{redditMetrics.score?.toLocaleString()}</p>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-white/60">Comments</p>
+                        <p className="text-white font-semibold">{redditMetrics.num_comments?.toLocaleString()}</p>
+                      </div>
+                      <div className="text-center">
+                        <p className="text-white/60">Subreddit</p>
+                        <p className="text-white font-semibold">r/{redditMetrics.subreddit}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center justify-center h-64 border-2 border-dashed border-gray-600 rounded-lg">
+                <div className="text-center">
+                  <div className="text-4xl mb-2">📱</div>
+                  <p className="text-white/60">Enter a content URL to see preview</p>
+                  <p className="text-white/40 text-sm">Twitter, YouTube, Spotify, etc.</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Right Column - Form */}
+          <div className="bg-gray-900/80 backdrop-blur-sm rounded-2xl border border-gray-700 p-4">
+            <h2 className="text-lg font-bold text-white mb-4 text-center">Pool Configuration</h2>
+            
+            <form onSubmit={handleSubmit} className="space-y-3">
+              {/* Platform and Content URL */}
+              <div className="grid grid-cols-1 gap-3">
+                <div>
+                  <label className="block text-white mb-1 text-sm">Platform</label>
+                  <select
+                    value={platform}
+                    onChange={handleChange}
+                    name="platform"
+                    className="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 appearance-none cursor-pointer text-sm"
+                    style={{
+                      backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e")`,
+                      backgroundPosition: 'right 0.5rem center',
+                      backgroundRepeat: 'no-repeat',
+                      backgroundSize: '1.5em 1.5em',
+                    }}
+                    required
+                  >
+                    <option value="twitter" className="bg-gray-800 text-white">Twitter</option>
+                    <option value="youtube" className="bg-gray-800 text-white">YouTube</option>
+                    <option value="spotify" className="bg-gray-800 text-white">Spotify</option>
+                    <option value="apple" className="bg-gray-800 text-white">Apple Music</option>
+                    <option value="reddit" className="bg-gray-800 text-white">Reddit</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-white mb-1 text-sm">Content URL</label>
+                  <input
+                    type="text"
+                    value={contentUrl}
+                    onChange={handleChange}
+                    name="contentUrl"
+                    className="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 text-sm"
+                    placeholder={
+                      platform === 'twitter' ? 'Enter tweet URL' :
+                      platform === 'youtube' ? 'Enter YouTube video URL' :
+                      platform === 'spotify' ? 'Enter Spotify track URL' :
+                      platform === 'apple' ? 'Enter Apple Music track URL' :
+                      'Enter content URL'
+                    }
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Title and Description */}
+              <div className="grid grid-cols-1 gap-3">
+                <div>
+                  <label className="block text-white mb-1 text-sm">Pool Title</label>
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={handleChange}
+                    name="title"
+                    className="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 text-sm"
+                    placeholder="Enter pool title"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-white mb-1 text-sm">Description</label>
+                  <input
+                    type="text"
+                    value={description}
+                    onChange={handleChange}
+                    name="description"
+                    className="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 text-sm"
+                    placeholder="Describe what users are betting on"
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Metric and Target */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-white mb-1 text-sm">Metric</label>
+                  <select
+                    value={metric}
+                    onChange={handleChange}
+                    name="metric"
+                    className="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 appearance-none cursor-pointer text-sm"
+                    style={{
+                      backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e")`,
+                      backgroundPosition: 'right 0.5rem center',
+                      backgroundRepeat: 'no-repeat',
+                      backgroundSize: '1.5em 1.5em',
+                    }}
+                    required
+                  >
+                    {getPlatformMetrics(platform).map(option => (
+                      <option key={option.value} value={option.value} className="bg-gray-800 text-white">
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-white mb-1 text-sm">Target</label>
+                  <input
+                    type="number"
+                    value={target}
+                    onChange={handleChange}
+                    name="target"
+                    className="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 text-sm"
+                    placeholder={`Target ${metric}`}
+                    min={minimumTarget}
+                    required
+                  />
+                  {parseInt(target) < minimumTarget && target && (
+                    <div className="mt-2 p-2 bg-yellow-500/10 border border-yellow-500/20 rounded text-xs">
+                      <p className="text-yellow-400">
+                        ⚠️ Target must be at least {minimumTarget.toLocaleString()} (current {metric} + 1)
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Pool Duration */}
+              <div>
+                <label className="block text-white mb-1 text-sm">Duration</label>
+                <div className="grid grid-cols-5 gap-1 mb-2">
+                  {[
+                    { label: '5m', minutes: 5, icon: '⚡' },
+                    { label: '10m', minutes: 10, icon: '🔥' },
+                    { label: '15m', minutes: 15, icon: '⏰' },
+                    { label: '30m', minutes: 30, icon: '🎯' },
+                    { label: '1h', minutes: 60, icon: '🚀' }
+                  ].map((preset) => (
+                    <button
+                      key={preset.minutes}
+                      type="button"
+                      onClick={() => {
+                        const now = new Date();
+                        const endTime = new Date(now.getTime() + preset.minutes * 60000);
+                        const year = endTime.getFullYear();
+                        const month = String(endTime.getMonth() + 1).padStart(2, '0');
+                        const day = String(endTime.getDate()).padStart(2, '0');
+                        const hours = String(endTime.getHours()).padStart(2, '0');
+                        const minutes = String(endTime.getMinutes()).padStart(2, '0');
+                        const formattedEndTime = `${year}-${month}-${day}T${hours}:${minutes}`;
+                        setEndTime(formattedEndTime);
+                      }}
+                      className="bg-gradient-to-r from-cyan-600/20 to-green-600/20 hover:from-cyan-500/30 hover:to-green-500/30 border border-cyan-400/30 hover:border-cyan-400 text-white px-1 py-1 rounded transition-all duration-200 flex flex-col items-center"
+                    >
+                      <span className="text-xs">{preset.icon}</span>
+                      <span className="text-xs font-medium">{preset.label}</span>
+                    </button>
+                  ))}
+                </div>
+                
+                {endTime && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <div className="p-1 bg-blue-500/10 border border-blue-500/20 rounded text-xs">
+                      <p className="text-blue-400">
+                        📅 {new Date(endTime).toLocaleDateString('en-US', { 
+                          month: 'short', 
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </p>
+                    </div>
+                    <input
+                      type="datetime-local"
+                      value={endTime}
+                      onChange={handleChange}
+                      name="endTime"
+                      className="w-full p-1 rounded bg-gray-800 border border-gray-600 text-white focus:outline-none focus:border-cyan-400 text-xs"
+                      min={new Date().toISOString().slice(0, 16)}
+                      required
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Initial Bet */}
+              <div>
+                <label className="block text-white mb-1 text-sm">Initial Bet</label>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <select
+                    value={initialBetSide}
+                    onChange={handleChange}
+                    name="initialBetSide"
+                    className="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 appearance-none cursor-pointer text-sm"
+                    style={{
+                      backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e")`,
+                      backgroundPosition: 'right 0.5rem center',
+                      backgroundRepeat: 'no-repeat',
+                      backgroundSize: '1.5em 1.5em',
+                    }}
+                    required
+                  >
+                    <option value="favor" className="bg-gray-800 text-white">🚀 Moonshot</option>
+                    <option value="against" className="bg-gray-800 text-white">💩 No Chance</option>
+                  </select>
+                  
+                  <input
+                    type="number"
+                    value={initialBetAmount}
+                    onChange={handleChange}
+                    name="initialBetAmount"
+                    className="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 text-sm"
+                    placeholder="Amount (SOL)"
+                    min="0.01"
+                    step="0.01"
+                    required
+                  />
+                </div>
+                
+                {/* Mini Initial Bet Preview */}
+                {initialBetAmount && parseFloat(initialBetAmount) > 0 && (
+                  <div className="mt-2 p-2 bg-white/5 rounded border border-white/10 text-xs">
+                    <div className="flex justify-between items-center">
+                      <span className="text-white/60">{initialBetAmount} SOL on</span>
+                      <span className="text-white font-semibold">
+                        {initialBetSide === 'favor' ? '🚀 Moonshot' : '💩 No Chance'}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex justify-center space-x-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => navigate('/')}
+                  className="px-4 py-2 rounded-lg text-white hover:bg-gray-700 transition-colors border border-gray-600 text-sm"
+                  disabled={isLoading}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className={`bg-gradient-to-r from-cyan-500 to-green-500 text-white px-4 py-2 rounded-lg font-semibold text-sm ${
+                    isLoading ? 'opacity-50 cursor-not-allowed' : 'hover:from-cyan-400 hover:to-green-400'
+                  } transition-colors`}
+                  disabled={isLoading}
+                >
+                  {isLoading ? 'Creating...' : 'Create Pool'}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
-      </form>
+      </div>
     </div>
   );
 }

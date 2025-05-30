@@ -41,7 +41,7 @@ const poolSchema = new mongoose.Schema({
     status: {
         type: String,
         enum: {
-            values: ['active', 'closed', 'cancelled'],
+            values: ['active', 'ended', 'closed', 'cancelled', 'failed'],
             message: '{VALUE} is not a valid status'
         },
         default: 'active'
@@ -102,6 +102,40 @@ const poolSchema = new mongoose.Schema({
         type: String,
         trim: true,
         sparse: true
+    },
+    winner: {
+        type: String,
+        enum: {
+            values: ['favor', 'against'],
+            message: '{VALUE} is not a valid winner side'
+        },
+        default: null // Set when pool ends
+    },
+    finalMetric: {
+        type: Number,
+        min: [0, 'Final metric cannot be negative'],
+        default: null // Set when pool ends with actual final metric value
+    },
+    endedAt: {
+        type: Date,
+        default: null // Set when pool actually ends (may be different from endTime)
+    },
+    failureReason: {
+        type: String,
+        default: null // Set if auto-ending fails
+    },
+    failedAt: {
+        type: Date,
+        default: null // Set if auto-ending fails
+    },
+    currentMetric: {
+        type: Number,
+        min: [0, 'Current metric cannot be negative'],
+        default: null // Updated during metric refreshes
+    },
+    lastMetricUpdate: {
+        type: Date,
+        default: null // When metrics were last fetched
     },
     createdAt: {
         type: Date,

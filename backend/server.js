@@ -6,6 +6,7 @@ import fetch from 'node-fetch';
 import Pool from './models/Pool.js';
 import Bet from './models/Bet.js';
 import poolRoutes from './routes/poolRoutes.js';
+import { autoEndExpiredPools, refreshMetricsForEndingPools } from './controllers/poolController.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -263,25 +264,28 @@ app.get('/api/pools/url/:postUrl', async (req, res) => {
     }
 });
 
-// Automatically close expired pools
-const closeExpiredPools = async () => {
+// Automatically end expired pools with proportional distribution
+const runPoolCleanup = async () => {
     try {
-        await Pool.updateMany(
-            {
-                status: 'active',
-                endTime: { $lte: new Date() }
-            },
-            {
-                $set: { status: 'closed' }
-            }
-        );
+        console.log('🔄 Running automatic pool cleanup...');
+
+        // First, refresh metrics for pools ending soon (5 minutes before)
+        await refreshMetricsForEndingPools();
+
+        // Then, end pools that have actually expired
+        await autoEndExpiredPools();
+
+        console.log('✅ Pool cleanup completed');
     } catch (error) {
-        console.error('Error closing expired pools:', error);
+        console.error('❌ Error in pool cleanup:', error);
     }
 };
 
-// Run the cleanup every minute
-setInterval(closeExpiredPools, 60000);
+// Run the cleanup every 2 minutes (check for expired pools)
+setInterval(runPoolCleanup, 120000); // 2 minutes
+
+// Run cleanup on startup
+setTimeout(runPoolCleanup, 5000); // 5 seconds after startup
 
 // Start server
 const startServer = async () => {

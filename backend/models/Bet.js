@@ -31,6 +31,20 @@ const betSchema = new mongoose.Schema({
         required: true,
         unique: true
     },
+    payout: {
+        type: Number,
+        min: [0, 'Payout cannot be negative'],
+        default: null // Only set when pool ends and user wins
+    },
+    payoutTransactionSignature: {
+        type: String,
+        default: null, // Transaction signature for the payout transfer
+        sparse: true
+    },
+    payoutClaimedAt: {
+        type: Date,
+        default: null // When the payout was claimed/transferred
+    },
     createdAt: {
         type: Date,
         default: Date.now

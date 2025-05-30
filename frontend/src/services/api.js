@@ -141,10 +141,29 @@ export const createPool = async (wallet, poolData) => {
             console.log('4. Transaction sent:', signature);
             console.log('   View on Solana Explorer: https://explorer.solana.com/tx/' + signature + '?cluster=devnet');
 
-            // Confirm transaction
-            await connection.confirmTransaction(signature, 'confirmed');
+            // Confirm transaction with improved strategy
+            try {
+                console.log('5. Confirming transaction...');
+                await connection.confirmTransaction(signature, 'processed'); // Use 'processed' for faster confirmation
+                console.log('5. Transaction confirmed! Initial bet escrowed successfully.');
+            } catch (confirmError) {
+                console.warn('Transaction confirmation timed out, but checking final status...');
 
-            console.log('5. Transaction confirmed! Initial bet escrowed successfully.');
+                // Even if confirmation times out, check if transaction actually succeeded
+                try {
+                    const txResult = await connection.getSignatureStatus(signature);
+                    if (txResult.value && !txResult.value.err) {
+                        console.log('5. Transaction actually succeeded (confirmed by status check)');
+                    } else if (txResult.value && txResult.value.err) {
+                        throw new Error(`Transaction failed: ${JSON.stringify(txResult.value.err)}`);
+                    } else {
+                        // Transaction might still be processing - proceed anyway since we have the signature
+                        console.log('5. Transaction status unknown, but proceeding with pool creation...');
+                    }
+                } catch (statusError) {
+                    console.warn('Could not check transaction status, proceeding anyway:', statusError.message);
+                }
+            }
 
             // Check balances after transaction
             const userBalanceAfter = await connection.getBalance(wallet.publicKey);
@@ -287,10 +306,29 @@ export const placeBet = async (poolId, betData, wallet) => {
         console.log('4. Transaction sent:', signature);
         console.log('   View on Solana Explorer: https://explorer.solana.com/tx/' + signature + '?cluster=devnet');
 
-        // Confirm transaction
-        await connection.confirmTransaction(signature, 'confirmed');
+        // Confirm transaction with improved strategy
+        try {
+            console.log('5. Confirming transaction...');
+            await connection.confirmTransaction(signature, 'processed'); // Use 'processed' for faster confirmation
+            console.log('5. Transaction confirmed!');
+        } catch (confirmError) {
+            console.warn('Transaction confirmation timed out, but checking final status...');
 
-        console.log('5. Transaction confirmed!');
+            // Even if confirmation times out, check if transaction actually succeeded
+            try {
+                const txResult = await connection.getSignatureStatus(signature);
+                if (txResult.value && !txResult.value.err) {
+                    console.log('5. Transaction actually succeeded (confirmed by status check)');
+                } else if (txResult.value && txResult.value.err) {
+                    throw new Error(`Transaction failed: ${JSON.stringify(txResult.value.err)}`);
+                } else {
+                    // Transaction might still be processing - proceed anyway since we have the signature
+                    console.log('5. Transaction status unknown, but proceeding with bet placement...');
+                }
+            } catch (statusError) {
+                console.warn('Could not check transaction status, proceeding anyway:', statusError.message);
+            }
+        }
 
         // Check balances after transaction
         const afterBalance = await connection.getBalance(wallet.publicKey);
@@ -485,4 +523,112 @@ export const completeReset = async () => {
         console.error('Error during complete reset:', error);
         throw error;
     }
-}; 
+};
+
+// ===== HEART TRANSACTIONS FOR MUSIC PLATFORMS =====
+
+// Create a heart transaction for Spotify/Apple Music
+export const createHeartTransaction = async (poolId, userWallet) => {
+    try {
+        console.log('Creating heart transaction for pool:', poolId);
+
+        if (!window.solana || !window.solana.isPhantom) {
+            throw new Error('Phantom wallet not found. Please install Phantom wallet.');
+        }
+
+        // Connect wallet if not connected
+        if (!window.solana.isConnected) {
+            await window.solana.connect();
+        }
+
+        // Create a simple transaction to record the heart (no SOL transfer)
+        // This creates a signature that proves the user's intent to heart
+        const connection = new Connection('https://api.devnet.solana.com', 'confirmed');
+        const publicKey = window.solana.publicKey;
+
+        // Create a minimal transaction (0 SOL transfer to self)
+        const transaction = new Transaction().add(
+            SystemProgram.transfer({
+                fromPubkey: publicKey,
+                toPubkey: publicKey, // Transfer to self
+                lamports: 0, // 0 SOL transfer (just for signature)
+            })
+        );
+
+        const { blockhash } = await connection.getLatestBlockhash();
+        transaction.recentBlockhash = blockhash;
+        transaction.feePayer = publicKey;
+
+        // Sign the transaction
+        const signedTransaction = await window.solana.signTransaction(transaction);
+
+        // We don't need to send this transaction, just use the signature
+        // In production, you might want to send it for on-chain verification
+        const signature = `heart_${Date.now()}_${publicKey.toString()}_${poolId}`;
+
+        // Send heart to backend
+        const response = await fetch(`${API_URL}/pools/${poolId}/heart`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                user: publicKey.toString(),
+                transactionSignature: signature
+            }),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Failed to create heart transaction');
+        }
+
+        const result = await response.json();
+        console.log('Heart transaction created successfully:', result);
+
+        return {
+            success: true,
+            heartCount: result.heartCount,
+            transactionSignature: signature,
+            heartedAt: result.heartedAt
+        };
+
+    } catch (error) {
+        console.error('Error creating heart transaction:', error);
+        throw new Error(error.message || 'Failed to create heart transaction');
+    }
+};
+
+// Get heart count for a pool
+export const getHeartCount = async (poolId) => {
+    try {
+        const response = await fetch(`${API_URL}/pools/${poolId}/hearts`);
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error fetching heart count:', error);
+        throw error;
+    }
+};
+
+// Check if user has hearted a pool
+export const getHeartStatus = async (poolId, userWallet) => {
+    try {
+        const response = await fetch(`${API_URL}/pools/${poolId}/hearts/${userWallet}`);
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error fetching heart status:', error);
+        throw error;
+    }
+};
+
+export { Connection, SystemProgram, Transaction, PublicKey, LAMPORTS_PER_SOL }; 

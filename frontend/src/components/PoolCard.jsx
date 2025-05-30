@@ -3,6 +3,7 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { LAMPORTS_PER_SOL } from '@solana/web3.js';
 import CountdownTimer from './CountdownTimer';
 import TweetEmbed from './TweetEmbed';
+import HeartButton from './HeartButton';
 import { LikeButton } from './LikeButton';
 import { placeBet, claimRewards } from '../services/api';
 import { YOUTUBE_API_KEY, REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET, API_URL } from '../config/constants';
@@ -652,6 +653,29 @@ function PoolCard({ pool, onUpdate }) {
       <div className="mb-6">
         {renderContent()}
       </div>
+
+      {/* Heart Button for Music Platforms */}
+      {(pool.platform === 'spotify' || pool.platform === 'apple' || pool.platform === 'applemusic') && !isPoolEnded && (
+        <div className="mb-6">
+          {console.log('PoolCard rendering HeartButton for pool:', {
+            poolId: pool._id || pool.id,
+            poolKeys: Object.keys(pool),
+            platform: pool.platform,
+            pool: pool
+          })}
+          <HeartButton 
+            poolId={pool._id || pool.id}
+            userWallet={publicKey?.toString()}
+            platform={pool.platform}
+            disabled={isLoading}
+            onHeartUpdate={(heartCount) => {
+              console.log('Heart count updated:', heartCount);
+              // Optionally trigger pool refresh
+              if (onUpdate) onUpdate();
+            }}
+          />
+        </div>
+      )}
 
       <div className="mb-6">
         <h3 className="text-xl font-semibold text-white mb-2">{pool.title || 'Untitled Pool'}</h3>
