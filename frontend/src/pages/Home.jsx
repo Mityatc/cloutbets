@@ -1,16 +1,17 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import { WalletBalance } from '../components/WalletBalance';
 import PoolCard from '../components/PoolCard';
-import { getPools } from '../services/api';
+import { getPools, clearCache, completeReset } from '../services/api';
 
 function Home() {
   const [pools, setPools] = useState([]);
   const [selectedPlatform, setSelectedPlatform] = useState('all');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [isResetting, setIsResetting] = useState(false);
   const { publicKey } = useWallet();
 
   const loadPools = async () => {
@@ -28,6 +29,45 @@ function Home() {
     }
   };
 
+  
+
+  const handleClearCache = async () => {
+    try {
+      clearCache();
+      alert('Cache cleared! Please refresh the page.');
+      window.location.reload();
+    } catch (error) {
+      console.error('Clear cache failed:', error);
+      alert('Clear cache failed: ' + error.message);
+    }
+  };
+
+  const handleCompleteReset = async () => {
+    if (window.confirm('Are you sure you want to delete ALL pools and bets? This cannot be undone.')) {
+      setIsResetting(true);
+      try {
+        await completeReset();
+        setPools([]);
+        alert('Complete reset successful!');
+      } catch (error) {
+        console.error('Reset failed:', error);
+        alert('Reset failed: ' + error.message);
+      } finally {
+        setIsResetting(false);
+      }
+    }
+  };
+
+  const debugPools = () => {
+    console.log('Current pools debug:', pools.map(pool => ({
+      id: pool._id,
+      platform: pool.platform,
+      platformType: typeof pool.platform,
+      contentUrl: pool.contentUrl,
+      title: pool.title
+    })));
+  };
+
   useEffect(() => {
     loadPools();
   }, [selectedPlatform]);
@@ -39,6 +79,28 @@ function Home() {
         <div className="flex items-center space-x-4">
           <WalletBalance />
           <WalletMultiButton />
+          <button
+            onClick={handleClearCache}
+            className="bg-yellow-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-yellow-700 transition-colors"
+            title="Clear frontend cache"
+          >
+            Clear Cache
+          </button>
+          <button
+            onClick={debugPools}
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 transition-colors"
+            title="Debug current pools in console"
+          >
+            Debug Pools
+          </button>
+          <button
+            onClick={handleCompleteReset}
+            disabled={isResetting}
+            className="bg-red-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            title="Delete all pools, bets, and cache"
+          >
+            {isResetting ? 'Resetting...' : 'Complete Reset'}
+          </button>
           <Link
             to="/create"
             className="bg-neon-green text-black px-6 py-2 rounded-full font-semibold hover:bg-neon-green/90 transition-colors"
@@ -61,7 +123,7 @@ function Home() {
             <option value="youtube">YouTube</option>
             <option value="reddit">Reddit</option>
             <option value="spotify">Spotify</option>
-            <option value="apple-music">Apple Music</option>
+            <option value="applemusic">Apple Music</option>
           </select>
         </div>
         

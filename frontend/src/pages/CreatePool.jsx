@@ -275,6 +275,12 @@ function CreatePool() {
         metricType: metricEnum,
         targetValue: parseInt(target),
         endTime: Math.floor(new Date(endTime).getTime() / 1000),
+        title: title,
+        description: description,
+        initialBet: initialBetAmount && parseFloat(initialBetAmount) > 0 ? {
+          amount: parseFloat(initialBetAmount),
+          side: initialBetSide
+        } : undefined
       };
 
       console.log('=== CreatePool Component Debug ===');
@@ -283,7 +289,9 @@ function CreatePool() {
         platform,
         metric,
         target,
-        endTime
+        endTime,
+        initialBetAmount,
+        initialBetSide
       });
       console.log('Converted enums:', {
         platformEnum,
@@ -292,12 +300,24 @@ function CreatePool() {
       console.log('Final poolData:', poolData);
       console.log('================================');
 
-      setTransactionStatus('Creating pool...');
+      if (poolData.initialBet) {
+        setTransactionStatus('Creating pool with initial bet - please approve wallet transaction...');
+      } else {
+        setTransactionStatus('Creating pool...');
+      }
       
       const result = await createPool(wallet, poolData);
       
-      setTransactionStatus('Pool created successfully!');
-      navigate('/');
+      if (poolData.initialBet) {
+        setTransactionStatus(`Pool created successfully! Your ${poolData.initialBet.amount} SOL initial bet has been escrowed.`);
+      } else {
+        setTransactionStatus('Pool created successfully!');
+      }
+      
+      // Navigate to home after a short delay to show success message
+      setTimeout(() => {
+        navigate('/');
+      }, 2000);
     } catch (error) {
       console.error('Error creating pool:', error);
       setError(error.message || 'Failed to create pool');
@@ -549,6 +569,35 @@ function CreatePool() {
               />
             </div>
           </div>
+          
+          {/* Initial Bet Preview */}
+          {initialBetAmount && parseFloat(initialBetAmount) > 0 && (
+            <div className="mt-4 p-4 bg-white/5 rounded-lg border border-white/10">
+              <h4 className="text-sm font-medium text-white mb-2">💰 Initial Bet Preview</h4>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="text-center">
+                  <p className="text-white/60 text-sm">🚀 Moonshot</p>
+                  <p className="text-white font-semibold">
+                    {initialBetSide === 'favor' ? `${initialBetAmount} SOL` : '0 SOL'}
+                  </p>
+                </div>
+                <div className="text-center">
+                  <p className="text-white/60 text-sm">💩 No Chance</p>
+                  <p className="text-white font-semibold">
+                    {initialBetSide === 'against' ? `${initialBetAmount} SOL` : '0 SOL'}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-2 text-center">
+                <p className="text-white/40 text-sm">
+                  Total Pool: {initialBetAmount} SOL
+                </p>
+              </div>
+              <div className="mt-3 p-2 bg-yellow-500/10 border border-yellow-500/20 rounded text-yellow-400 text-xs">
+                ⚠️ Your {initialBetAmount} SOL will be transferred to an escrow account when you create this pool.
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="mb-6">

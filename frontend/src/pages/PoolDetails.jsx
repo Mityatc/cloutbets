@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { getPoolById } from '../services/api';
 import TweetEmbed from '../components/TweetEmbed';
 
 function PoolDetails() {
@@ -8,19 +9,31 @@ function PoolDetails() {
   const [pool, setPool] = useState(null);
   const [videoMetrics, setVideoMetrics] = useState(null);
   const [redditMetrics, setRedditMetrics] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    const loadPool = () => {
-      const pools = JSON.parse(localStorage.getItem('pools') || '[]');
-      const foundPool = pools.find(p => p.id === id);
-      if (foundPool) {
-        setPool(foundPool);
-      } else {
-        navigate('/');
+    const loadPool = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+        
+        // Fetch fresh data from API instead of localStorage
+        const poolData = await getPoolById(id);
+        setPool(poolData);
+      } catch (error) {
+        console.error('Error loading pool:', error);
+        setError('Pool not found or has been deleted');
+        // Navigate back to home after a short delay
+        setTimeout(() => navigate('/'), 3000);
+      } finally {
+        setIsLoading(false);
       }
     };
 
-    loadPool();
+    if (id) {
+      loadPool();
+    }
   }, [id, navigate]);
 
   const extractYouTubeVideoId = (url) => {
@@ -74,28 +87,24 @@ function PoolDetails() {
 
       case 'spotify':
         const spotifyTrackId = extractSpotifyTrackId(pool.contentUrl);
-        if (!spotifyTrackId) return <p className="text-red-400">Invalid Spotify URL</p>;
         return (
           <iframe
             src={`https://open.spotify.com/embed/track/${spotifyTrackId}`}
             width="100%"
             height="80"
-            frameBorder="0"
-            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
             className="rounded-lg"
           />
         );
 
       case 'apple':
+      case 'applemusic':
         const appleTrackId = extractAppleMusicTrackId(pool.contentUrl);
-        if (!appleTrackId) return <p className="text-red-400">Invalid Apple Music URL</p>;
         return (
           <iframe
             allow="autoplay *; encrypted-media *;"
             frameBorder="0"
             height="150"
-            style={{ width: '100%', maxWidth: '660px', overflow: 'hidden', background: 'transparent' }}
-            sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation"
+            style={{ width: '100%', overflow: 'hidden' }}
             src={`https://embed.music.apple.com/us/song/${appleTrackId}`}
             className="rounded-lg"
           />
@@ -131,10 +140,18 @@ function PoolDetails() {
     }
   };
 
-  if (!pool) {
+  if (isLoading) {
     return (
       <div className="container mx-auto px-4 py-8">
         <p className="text-white/60">Loading...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <p className="text-red-400">{error}</p>
       </div>
     );
   }

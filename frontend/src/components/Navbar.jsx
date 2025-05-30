@@ -6,7 +6,7 @@ function Navbar() {
       <div className="container mx-auto px-4">
         <div className="flex justify-between items-center h-16">
           <Link to="/" className="text-xl font-bold text-neon-green hover:text-neon-green/80 transition-colors">
-            Tweet Pools
+            Clout Bets
           </Link>
           <div className="flex space-x-4">
             <Link

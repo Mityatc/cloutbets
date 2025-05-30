@@ -8,11 +8,14 @@
     "dev": "nodemon server.js"
   },
   "dependencies": {
+    "@cardinal/common": "^8.0.0",
+    "@cardinal/token-manager": "^4.6.0",
+    "@solana/spl-token": "^0.4.13",
     "@solana/web3.js": "^1.87.6",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
-    "express": "^4.18.2",
-    "mongoose": "^8.1.1",
+    "express": "^4.21.2",
+    "mongoose": "^8.14.3",
     "node-fetch": "^2.7.0",
     "social-bet-backend": "file:"
   },

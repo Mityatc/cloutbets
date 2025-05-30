@@ -72,6 +72,10 @@ export const IDL = {
                 {
                     "name": "endTime",
                     "type": "i64"
+                },
+                {
+                    "name": "nonce",
+                    "type": "u8"
                 }
             ]
         },

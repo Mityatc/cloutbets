@@ -25,7 +25,10 @@ app.use((req, res, next) => {
 });
 
 // Connect to MongoDB
-mongoose.connect(process.env.MONGODB_URI)
+mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost/socialbet', {
+    useNewUrlParser: true,
+    useUnifiedTopology: true,
+})
     .then(() => console.log('Connected to MongoDB'))
     .catch(err => console.error('MongoDB connection error:', err));
 
@@ -168,6 +171,117 @@ app.use((err, req, res, next) => {
         message: err.message
     });
 });
+
+// Check for active pools
+app.post('/api/pools/check', async (req, res) => {
+    try {
+        const { postUrl } = req.body;
+
+        const activePool = await Pool.findOne({
+            postUrl,
+            status: 'active',
+            endTime: { $gt: new Date() }
+        });
+
+        res.json({
+            hasActivePool: !!activePool,
+            activePool
+        });
+    } catch (error) {
+        console.error('Error checking pool:', error);
+        res.status(500).json({ error: 'Failed to check pool status' });
+    }
+});
+
+// Create new pool
+app.post('/api/pools', async (req, res) => {
+    try {
+        // Check for active pools first
+        const existingPool = await Pool.findOne({
+            postUrl: req.body.postUrl,
+            status: 'active',
+            endTime: { $gt: new Date() }
+        });
+
+        if (existingPool) {
+            return res.status(400).json({
+                error: 'An active pool already exists for this content'
+            });
+        }
+
+        const pool = new Pool(req.body);
+        await pool.save();
+
+        res.status(201).json(pool);
+    } catch (error) {
+        console.error('Error creating pool:', error);
+        res.status(500).json({ error: 'Failed to create pool' });
+    }
+});
+
+// Update pool status
+app.patch('/api/pools/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { status } = req.body;
+
+        const pool = await Pool.findByIdAndUpdate(
+            id,
+            { status },
+            { new: true }
+        );
+
+        if (!pool) {
+            return res.status(404).json({ error: 'Pool not found' });
+        }
+
+        res.json(pool);
+    } catch (error) {
+        console.error('Error updating pool:', error);
+        res.status(500).json({ error: 'Failed to update pool' });
+    }
+});
+
+// Get pool by URL
+app.get('/api/pools/url/:postUrl', async (req, res) => {
+    try {
+        const { postUrl } = req.params;
+
+        const pool = await Pool.findOne({
+            postUrl: decodeURIComponent(postUrl),
+            status: 'active'
+        });
+
+        if (!pool) {
+            return res.status(404).json({ error: 'Pool not found' });
+        }
+
+        res.json(pool);
+    } catch (error) {
+        console.error('Error fetching pool:', error);
+        res.status(500).json({ error: 'Failed to fetch pool' });
+    }
+});
+
+// Automatically close expired pools
+const closeExpiredPools = async () => {
+    try {
+        await Pool.updateMany(
+            {
+                status: 'active',
+                endTime: { $lte: new Date() }
+            },
+            {
+                $set: { status: 'closed' }
+            }
+        );
+    } catch (error) {
+        console.error('Error closing expired pools:', error);
+    }
+};
+
+// Run the cleanup every minute
+setInterval(closeExpiredPools, 60000);
 
 // Start server
 const startServer = async () => {

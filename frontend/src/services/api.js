@@ -1,8 +1,5 @@
-import { Connection, PublicKey, Transaction, SystemProgram, ComputeBudgetProgram } from '@solana/web3.js';
-import { PROGRAM_ID, SOLANA_RPC_URL, API_URL } from '../config/constants';
-import * as anchor from '@project-serum/anchor';
-import { IDL } from '../config/idl';
-import { createHash } from 'crypto';
+import { Connection, PublicKey, Transaction, SystemProgram, ComputeBudgetProgram, LAMPORTS_PER_SOL } from '@solana/web3.js';
+import { SOLANA_RPC_URL, API_URL } from '../config/constants';
 
 // Helper function to create a short identifier from the content URL
 const getContentId = (url) => {
@@ -54,125 +51,156 @@ const makeRequest = async (url, options = {}, retries = 3) => {
     }
 };
 
-// Pool API calls
-export const createPool = async (wallet, poolData) => {
+// Check if an active pool exists for a given URL
+export const checkActivePool = async (postUrl) => {
     try {
-        if (!wallet || !wallet.publicKey) {
-            throw new Error('Wallet not connected');
-        }
-
-        const connection = new Connection(SOLANA_RPC_URL, 'confirmed');
-        const provider = new anchor.AnchorProvider(connection, wallet, {
-            commitment: 'confirmed',
-            preflightCommitment: 'confirmed',
-        });
-        const program = new anchor.Program(IDL, PROGRAM_ID, provider);
-
-        // Use timestamp for nonce
-        const now = Math.floor(Date.now() / 1000);
-        const lastByte = now & 0xFF;
-
-        console.log('=== PDA Derivation Debug Info ===');
-        console.log('1. Connection Info:');
-        console.log('- RPC URL:', SOLANA_RPC_URL);
-        console.log('- Commitment:', connection.commitment);
-
-        console.log('\n2. Program Info:');
-        console.log('- Program ID:', program.programId.toString());
-        console.log('- Program ID bytes:', program.programId.toBuffer().toString('hex'));
-
-        console.log('\n3. Nonce Info:');
-        console.log('- Timestamp:', now);
-        console.log('- Last byte:', lastByte);
-        console.log('- Nonce bytes:', new Uint8Array([lastByte]).toString('hex'));
-
-        // Find the PDA for the pool
-        const [poolPda, poolBump] = await PublicKey.findProgramAddress(
-            [
-                Buffer.from("pool"),
-                wallet.publicKey.toBuffer(),
-                Buffer.from([lastByte])
-            ],
-            program.programId
-        );
-
-        console.log('\n4. PDA Info:');
-        console.log('- Derived PDA:', poolPda.toString());
-        console.log('- PDA bytes:', poolPda.toBuffer().toString('hex'));
-        console.log('- Bump:', poolBump);
-        console.log('================================');
-
-        // Convert platform and metricType to the correct enum format for Anchor
-        const platformEnum = { [poolData.platform.toLowerCase()]: {} };
-        const metricTypeEnum = { [poolData.metricType.toLowerCase()]: {} };
-
-        console.log('Creating pool with data:', {
-            postUrl: poolData.postUrl,
-            platform: platformEnum,
-            metricType: metricTypeEnum,
-            targetValue: new anchor.BN(poolData.targetValue).toString(),
-            endTime: new anchor.BN(poolData.endTime).toString()
-        });
-
-        // Create the pool transaction
-        const tx = await program.methods
-            .createPool(
-                poolData.postUrl,
-                platformEnum,
-                metricTypeEnum,
-                new anchor.BN(poolData.targetValue),
-                new anchor.BN(poolData.endTime)
-            )
-            .accounts({
-                creator: wallet.publicKey,
-                pool: poolPda,
-                systemProgram: SystemProgram.programId,
-            })
-            .preInstructions([
-                ComputeBudgetProgram.setComputeUnitPrice({ microLamports: 1000 })
-            ])
-            .rpc();
-
-        console.log('Transaction sent:', tx);
-        console.log('Pool created with PDA:', poolPda.toString());
-
-        // Send to backend
-        const response = await fetch(`${API_URL}/pools`, {
+        const response = await fetch(`${API_URL}/pools/check`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({
-                ...poolData,
-                creator: wallet.publicKey.toString(),
-                poolAddress: poolPda.toString(),
-                transactionSignature: tx,
-                nonce: lastByte
-            }),
+            body: JSON.stringify({ postUrl }),
         });
 
         if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.message || 'Failed to create pool in backend');
+            throw new Error('Failed to check pool status');
         }
 
-        return await response.json();
+        const data = await response.json();
+        return data;
     } catch (error) {
-        console.error('Error creating pool:', error);
-        // Log complete error details
-        if (error.logs) {
-            console.error('Program Logs:', error.logs);
+        console.error('Error checking pool status:', error);
+        throw error;
+    }
+};
+
+// Create a new pool with real Solana transaction
+export const createPool = async (wallet, poolData) => {
+    try {
+        // First check if an active pool exists
+        const { hasActivePool } = await checkActivePool(poolData.postUrl);
+
+        if (hasActivePool) {
+            throw new Error('An active pool already exists for this content');
         }
-        if (error.error) {
-            console.error('Error Details:', {
-                code: error.error.code,
-                message: error.error.message,
-                name: error.error.name,
-                logs: error.error.logs
+
+        if (!wallet || !wallet.publicKey || !wallet.signTransaction) {
+            throw new Error('Wallet not connected properly');
+        }
+
+        console.log('=== CREATING POOL WITH REAL SOL TRANSACTION ===');
+        console.log('1. Pool Data:', poolData);
+
+        // Create connection to Solana
+        const connection = new Connection(SOLANA_RPC_URL, 'confirmed');
+
+        let signature = null;
+
+        // If there's an initial bet, create and sign a transaction
+        if (poolData.initialBet && poolData.initialBet.amount > 0) {
+            const betAmountLamports = parseFloat(poolData.initialBet.amount) * LAMPORTS_PER_SOL;
+
+            console.log('2. Creating initial bet transaction...', {
+                amount: poolData.initialBet.amount,
+                amountLamports: betAmountLamports,
+                side: poolData.initialBet.side
+            });
+
+            // Create escrow address - using a dedicated escrow wallet for devnet
+            // In production, this should be a PDA controlled by your Solana program
+            const escrowWallet = new PublicKey('9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM'); // Devnet example address
+
+            // Check user's balance before transaction
+            const userBalance = await connection.getBalance(wallet.publicKey);
+            console.log('User wallet balance:', `${userBalance / LAMPORTS_PER_SOL} SOL`);
+
+            if (userBalance < betAmountLamports) {
+                throw new Error(`Insufficient balance. You have ${(userBalance / LAMPORTS_PER_SOL).toFixed(4)} SOL but need ${poolData.initialBet.amount} SOL`);
+            }
+
+            // Create transfer transaction to escrow
+            const transaction = new Transaction().add(
+                SystemProgram.transfer({
+                    fromPubkey: wallet.publicKey,
+                    toPubkey: escrowWallet,
+                    lamports: betAmountLamports,
+                })
+            );
+
+            // Get recent blockhash and set fee payer
+            const { blockhash } = await connection.getLatestBlockhash();
+            transaction.recentBlockhash = blockhash;
+            transaction.feePayer = wallet.publicKey;
+
+            console.log('3. Requesting wallet signature for escrow transfer...');
+
+            // Sign and send transaction
+            const signedTx = await wallet.signTransaction(transaction);
+            signature = await connection.sendRawTransaction(signedTx.serialize());
+
+            console.log('4. Transaction sent:', signature);
+            console.log('   View on Solana Explorer: https://explorer.solana.com/tx/' + signature + '?cluster=devnet');
+
+            // Confirm transaction
+            await connection.confirmTransaction(signature, 'confirmed');
+
+            console.log('5. Transaction confirmed! Initial bet escrowed successfully.');
+
+            // Check balances after transaction
+            const userBalanceAfter = await connection.getBalance(wallet.publicKey);
+            const escrowBalance = await connection.getBalance(escrowWallet);
+            console.log('Balances after transaction:', {
+                userBefore: `${userBalance / LAMPORTS_PER_SOL} SOL`,
+                userAfter: `${userBalanceAfter / LAMPORTS_PER_SOL} SOL`,
+                escrowBalance: `${escrowBalance / LAMPORTS_PER_SOL} SOL`,
+                betAmount: `${betAmountLamports / LAMPORTS_PER_SOL} SOL`
             });
         }
-        // Log the full error object
-        console.error('Full Error Object:', JSON.stringify(error, null, 2));
+
+        // Create pool in database
+        const dbPoolData = {
+            creatorWallet: wallet.publicKey.toString(),
+            postUrl: poolData.postUrl,
+            platform: poolData.platform,
+            metricType: poolData.metricType,
+            targetValue: parseInt(poolData.targetValue),
+            endTime: parseInt(poolData.endTime),
+            title: poolData.title,
+            description: poolData.description,
+            initialBet: poolData.initialBet ? {
+                amount: parseFloat(poolData.initialBet.amount),
+                side: poolData.initialBet.side === 'against' ? 'against' : 'favor'
+            } : undefined,
+            status: 'active',
+            transactionSignature: signature || `pool_${Date.now()}`
+        };
+
+        console.log('5. Creating pool in database with data:', {
+            platform: dbPoolData.platform,
+            metricType: dbPoolData.metricType,
+            postUrl: dbPoolData.postUrl
+        });
+
+        const dbResponse = await fetch(`${API_URL}/pools`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(dbPoolData)
+        });
+
+        const responseData = await dbResponse.json();
+
+        if (!dbResponse.ok) {
+            console.error('Server response:', responseData);
+            throw new Error(responseData.error || 'Failed to create pool in database');
+        }
+
+        console.log('6. Pool created successfully:', responseData);
+        return responseData;
+
+    } catch (error) {
+        console.error('Error creating pool:', error);
         throw error;
     }
 };
@@ -180,7 +208,10 @@ export const createPool = async (wallet, poolData) => {
 export const getPools = async (filters = {}) => {
     try {
         const queryParams = new URLSearchParams(filters).toString();
-        return makeRequest(`${API_URL}/pools?${queryParams}`);
+        const response = await fetch(`${API_URL}/pools?${queryParams}`);
+        const pools = await response.json();
+
+        return pools;
     } catch (error) {
         console.error('Error fetching pools:', error);
         throw error;
@@ -189,49 +220,90 @@ export const getPools = async (filters = {}) => {
 
 export const getPoolById = async (id) => {
     try {
-        return makeRequest(`${API_URL}/pools/${id}`);
+        const response = await fetch(`${API_URL}/pools/${id}`);
+        return response.json();
     } catch (error) {
         console.error('Error fetching pool:', error);
         throw error;
     }
 };
 
+// Place a bet with real Solana transaction
 export const placeBet = async (poolId, betData, wallet) => {
     try {
-        if (!wallet || !wallet.publicKey) {
-            throw new Error('Wallet not connected');
+        if (!wallet || !wallet.publicKey || !wallet.signTransaction) {
+            throw new Error('Wallet not connected properly');
         }
 
-        console.log('Placing bet with data:', { poolId, betData });
+        console.log('=== PLACING BET WITH REAL SOL TRANSACTION ===');
+        console.log('1. Bet Data:', betData);
 
-        // Create Solana connection and provider
+        // Create connection to Solana
         const connection = new Connection(SOLANA_RPC_URL, 'confirmed');
-        const provider = new anchor.AnchorProvider(connection, wallet, {
-            commitment: 'confirmed',
-            preflightCommitment: 'confirmed',
+
+        // Get pool data
+        const pool = await getPoolById(poolId);
+
+        // Create escrow address - for now using a dedicated escrow wallet
+        // In production, this would be a PDA controlled by your program
+        const escrowWallet = new PublicKey('9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM'); // Devnet example address
+
+        // Check balances before transaction
+        const beforeBalance = await connection.getBalance(wallet.publicKey);
+        const escrowBeforeBalance = await connection.getBalance(escrowWallet);
+
+        // Note: betData.amount is already in lamports from frontend conversion
+        const betAmountLamports = betData.amount;
+
+        console.log('2. Creating bet transaction...', {
+            amount: betData.amount,
+            amountSOL: betData.amount / LAMPORTS_PER_SOL,
+            position: betData.position,
+            escrowWallet: escrowWallet.toString(),
+            walletBalance: `${beforeBalance / LAMPORTS_PER_SOL} SOL`,
+            escrowBalance: `${escrowBeforeBalance / LAMPORTS_PER_SOL} SOL`
         });
-        const program = new anchor.Program(IDL, PROGRAM_ID, provider);
 
-        // Convert poolId to PublicKey
-        const poolPublicKey = new PublicKey(poolId);
-
-        // Place the bet
-        const tx = await program.methods
-            .placeBet(
-                new anchor.BN(betData.amount),
-                betData.position === 'favor'
-            )
-            .accounts({
-                bettor: wallet.publicKey,
-                pool: poolPublicKey,
-                systemProgram: SystemProgram.programId,
+        // Create transfer transaction
+        const transaction = new Transaction().add(
+            SystemProgram.transfer({
+                fromPubkey: wallet.publicKey,
+                toPubkey: escrowWallet,
+                lamports: betAmountLamports,
             })
-            .rpc();
+        );
 
-        console.log('Transaction sent:', tx);
+        // Get recent blockhash and set fee payer
+        const { blockhash } = await connection.getLatestBlockhash();
+        transaction.recentBlockhash = blockhash;
+        transaction.feePayer = wallet.publicKey;
 
-        // Update bet data with transaction signature
-        betData.transactionSignature = tx;
+        console.log('3. Requesting wallet signature...');
+
+        // Sign and send transaction
+        const signedTx = await wallet.signTransaction(transaction);
+        const signature = await connection.sendRawTransaction(signedTx.serialize());
+
+        console.log('4. Transaction sent:', signature);
+        console.log('   View on Solana Explorer: https://explorer.solana.com/tx/' + signature + '?cluster=devnet');
+
+        // Confirm transaction
+        await connection.confirmTransaction(signature, 'confirmed');
+
+        console.log('5. Transaction confirmed!');
+
+        // Check balances after transaction
+        const afterBalance = await connection.getBalance(wallet.publicKey);
+        const escrowAfterBalance = await connection.getBalance(escrowWallet);
+
+        console.log('6. Balance changes:', {
+            walletBefore: `${beforeBalance / LAMPORTS_PER_SOL} SOL`,
+            walletAfter: `${afterBalance / LAMPORTS_PER_SOL} SOL`,
+            walletChange: `${(afterBalance - beforeBalance) / LAMPORTS_PER_SOL} SOL`,
+            escrowBefore: `${escrowBeforeBalance / LAMPORTS_PER_SOL} SOL`,
+            escrowAfter: `${escrowAfterBalance / LAMPORTS_PER_SOL} SOL`,
+            escrowChange: `${(escrowAfterBalance - escrowBeforeBalance) / LAMPORTS_PER_SOL} SOL`
+        });
 
         // Send to backend
         const response = await fetch(`${API_URL}/pools/${poolId}/bet`, {
@@ -240,69 +312,177 @@ export const placeBet = async (poolId, betData, wallet) => {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({
-                ...betData,
+                amount: betData.amount,
+                position: betData.position,
                 user: wallet.publicKey.toString(),
+                transactionSignature: signature
             }),
         });
+
         const data = await response.json();
-        console.log('Bet placement response:', data);
         if (!response.ok) {
             throw new Error(data.message || 'Failed to place bet');
         }
+
+        console.log('7. Bet recorded in database:', data);
         return data;
+
     } catch (error) {
-        console.error('Error in placeBet:', error);
+        console.error('Error placing bet:', error);
         throw error;
     }
 };
 
 export const getUserBets = async (userId) => {
-    const response = await fetch(`${API_URL}/users/${userId}/bets`);
-    return response.json();
+    try {
+        const response = await fetch(`${API_URL}/users/${userId}/bets`);
+        return response.json();
+    } catch (error) {
+        console.error('Error fetching user bets:', error);
+        throw error;
+    }
 };
 
 export const endPool = async (poolId, finalMetric) => {
-    const response = await fetch(`${API_URL}/pools/${poolId}/end`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ finalMetric }),
-    });
-    return response.json();
+    try {
+        const response = await fetch(`${API_URL}/pools/${poolId}/end`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ finalMetric }),
+        });
+        return response.json();
+    } catch (error) {
+        console.error('Error ending pool:', error);
+        throw error;
+    }
 };
 
 export const getPoolStats = async () => {
-    const response = await fetch(`${API_URL}/stats`);
-    return response.json();
+    try {
+        const response = await fetch(`${API_URL}/stats`);
+        return response.json();
+    } catch (error) {
+        console.error('Error fetching pool stats:', error);
+        throw error;
+    }
 };
 
-// Solana transaction helpers
-export const createLikeTransaction = async (publicKey, trackId) => {
-    const connection = new Connection(SOLANA_RPC_URL, 'confirmed');
+// Update pool status
+export const updatePoolStatus = async (poolId, status) => {
+    try {
+        const response = await fetch(`${API_URL}/pools/${poolId}`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ status }),
+        });
 
-    // Create instruction data
-    const trackIdBytes = Buffer.from(trackId);
-    const instructionData = Buffer.from([
-        0, // instruction index for like
-        trackIdBytes.length,
-        ...trackIdBytes
-    ]);
+        if (!response.ok) {
+            throw new Error('Failed to update pool status');
+        }
 
-    // Create transaction
-    const transaction = new Transaction().add({
-        keys: [
-            { pubkey: publicKey, isSigner: true, isWritable: true },
-            { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
-        ],
-        programId: PROGRAM_ID,
-        data: instructionData,
-    });
+        return response.json();
+    } catch (error) {
+        console.error('Error updating pool status:', error);
+        throw error;
+    }
+};
 
-    // Get recent blockhash
-    const { blockhash } = await connection.getLatestBlockhash();
-    transaction.recentBlockhash = blockhash;
-    transaction.feePayer = publicKey;
+// Get pool by URL
+export const getPoolByUrl = async (postUrl) => {
+    try {
+        const response = await fetch(`${API_URL}/pools/url/${encodeURIComponent(postUrl)}`);
 
-    return { transaction, connection };
+        if (!response.ok) {
+            throw new Error('Failed to fetch pool');
+        }
+
+        return response.json();
+    } catch (error) {
+        console.error('Error fetching pool:', error);
+        throw error;
+    }
+};
+
+// Claim rewards from a pool
+export const claimRewards = async (poolId, wallet) => {
+    try {
+        if (!wallet || !wallet.publicKey) {
+            throw new Error('Wallet not connected');
+        }
+
+        // For now, use simple backend call - can be enhanced with Solana program later
+        const response = await fetch(`${API_URL}/pools/${poolId}/claim`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                user: wallet.publicKey.toString(),
+                transactionSignature: `claim_${Date.now()}`
+            }),
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.message || 'Failed to claim rewards');
+        }
+        return data;
+    } catch (error) {
+        console.error('Error claiming rewards:', error);
+        throw error;
+    }
+};
+
+// Clear localStorage cache
+export const clearCache = () => {
+    try {
+        localStorage.removeItem('pools');
+        localStorage.removeItem('bets');
+        localStorage.removeItem('userData');
+        console.log('Cache cleared successfully');
+        return true;
+    } catch (error) {
+        console.error('Error clearing cache:', error);
+        return false;
+    }
+};
+
+// Delete all pools and bets from backend
+export const deleteAllPoolsAndBets = async () => {
+    try {
+        const response = await fetch(`${API_URL}/pools`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to delete pools and bets');
+        }
+
+        const data = await response.json();
+        console.log('All pools and bets deleted successfully:', data);
+        return data;
+    } catch (error) {
+        console.error('Error deleting pools and bets:', error);
+        throw error;
+    }
+};
+
+// Complete reset - clears both frontend cache and backend data
+export const completeReset = async () => {
+    try {
+        await deleteAllPoolsAndBets();
+        clearCache();
+        console.log('Complete reset successful');
+        return true;
+    } catch (error) {
+        console.error('Error during complete reset:', error);
+        throw error;
+    }
 }; 

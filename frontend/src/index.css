@@ -29,3 +29,76 @@ body {
 .border-neon-green {
   border-color: var(--color-neon-green);
 }
+
+/* Line clamp utility */
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+/* Twitter Embed Styling */
+.tweet-embed-container {
+  width: 100%;
+  max-width: 100%;
+  min-height: 200px;
+  overflow: hidden;
+}
+
+.tweet-embed {
+  width: 100%;
+  max-width: 100%;
+}
+
+.tweet-embed iframe {
+  width: 100% !important;
+  max-width: 100% !important;
+  border-radius: 8px;
+  border: none;
+  background: transparent !important;
+  min-height: 200px;
+}
+
+.tweet-embed blockquote {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 16px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-radius: 8px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-left: 4px solid #1da1f2 !important;
+  color: white !important;
+}
+
+.tweet-embed blockquote a {
+  color: #1da1f2 !important;
+  text-decoration: none !important;
+}
+
+.tweet-embed blockquote a:hover {
+  color: #0d8bd9 !important;
+  text-decoration: underline !important;
+}
+
+.tweet-embed blockquote p {
+  color: rgba(255, 255, 255, 0.9) !important;
+  margin-bottom: 8px !important;
+  line-height: 1.5 !important;
+}
+
+/* Twitter widget override */
+.twitter-tweet {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 auto !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-radius: 8px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.twitter-tweet iframe {
+  width: 100% !important;
+  max-width: 100% !important;
+}

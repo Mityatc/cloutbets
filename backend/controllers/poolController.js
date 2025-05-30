@@ -1,7 +1,8 @@
 import Pool from '../models/Pool.js';
 import Bet from '../models/Bet.js';
-import { Connection, PublicKey, Transaction, SystemProgram } from '@solana/web3.js';
+import { Connection, PublicKey, Transaction, SystemProgram, LAMPORTS_PER_SOL } from '@solana/web3.js';
 import { PROGRAM_ID, LOCAL_RPC_URL } from '../src/config/constants.js';
+import { mapPoolForFrontend } from '../utils/platformUtils.js';
 
 // Create a new pool
 export const createPool = async (req, res) => {
@@ -82,7 +83,11 @@ export const getPools = async (req, res) => {
         if (status) query.status = status;
 
         const pools = await Pool.find(query).sort({ createdAt: -1 });
-        res.json(pools);
+
+        // Map backend field names to frontend expected field names using utility function
+        const mappedPools = pools.map(mapPoolForFrontend);
+
+        res.json(mappedPools);
     } catch (error) {
         res.status(500).json({ error: error.message });
     }
@@ -95,7 +100,11 @@ export const getPoolById = async (req, res) => {
         if (!pool) {
             return res.status(404).json({ error: 'Pool not found' });
         }
-        res.json(pool);
+
+        // Map backend field names to frontend expected field names using utility function
+        const responsePool = mapPoolForFrontend(pool);
+
+        res.json(responsePool);
     } catch (error) {
         res.status(500).json({ error: error.message });
     }
@@ -104,7 +113,10 @@ export const getPoolById = async (req, res) => {
 // Place a bet
 export const placeBet = async (req, res) => {
     try {
-        const { poolId, user, amount, position, transactionSignature } = req.body;
+        const poolId = req.params.id; // Get poolId from URL parameter
+        const { user, amount, position, transactionSignature } = req.body;
+
+        console.log('Placing bet:', { poolId, user, amount, position });
 
         const pool = await Pool.findById(poolId);
         if (!pool) {
@@ -123,16 +135,29 @@ export const placeBet = async (req, res) => {
             transactionSignature
         });
 
-        // Update pool amounts
+        // Update pool amounts (amount is already in lamports from frontend)
+        // Keep amounts in lamports for consistency with pool creation
         if (position === 'favor') {
-            pool.favorAmount += amount;
+            pool.favorAmount = (pool.favorAmount || 0) + amount;
         } else {
-            pool.againstAmount += amount;
+            pool.againstAmount = (pool.againstAmount || 0) + amount;
         }
 
+        console.log('Updated pool amounts:', {
+            position,
+            betAmountLamports: amount,
+            betAmountSOL: amount / LAMPORTS_PER_SOL,
+            newFavorAmount: pool.favorAmount,
+            newAgainstAmount: pool.againstAmount,
+            newFavorSOL: pool.favorAmount / LAMPORTS_PER_SOL,
+            newAgainstSOL: pool.againstAmount / LAMPORTS_PER_SOL
+        });
+
         await Promise.all([bet.save(), pool.save()]);
+
         res.status(201).json(bet);
     } catch (error) {
+        console.error('Error placing bet:', error);
         res.status(500).json({ error: error.message });
     }
 };
