@@ -1,15 +1,17 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useWallet } from '@solana/wallet-adapter-react';
+import { Connection, PublicKey, LAMPORTS_PER_SOL } from '@solana/web3.js';
 import { useNavigate } from 'react-router-dom';
-import { LAMPORTS_PER_SOL } from '@solana/web3.js';
-import CountdownTimer from './CountdownTimer';
+import { PlusIcon, MinusIcon, CalendarIcon, PlayIcon, HeartIcon } from '@heroicons/react/24/outline';
+import { HeartIcon as HeartIconSolid } from '@heroicons/react/24/solid';
+import { SOLANA_RPC_URL, API_URL } from '../config/constants';
+import { claimRewards } from '../services/api';
 import TweetEmbed from './TweetEmbed';
+import CountdownTimer from './CountdownTimer';
 import HeartButton from './HeartButton';
 import { LikeButton } from './LikeButton';
-import { placeBet, claimRewards } from '../services/api';
+import { placeBet } from '../services/api';
 import { YOUTUBE_API_KEY, REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET } from '../config/constants';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 function PoolCard({ pool, onUpdate }) {
   const wallet = useWallet();
@@ -71,7 +73,7 @@ function PoolCard({ pool, onUpdate }) {
 
   const fetchRedditMetrics = async (postId) => {
     try {
-      const response = await fetch(`${API_URL}/api/reddit/post/${postId}`);
+      const response = await fetch(`${API_URL}/reddit/post/${postId}`);
       const data = await response.json();
       const post = data[0]?.data?.children[0]?.data;
       
@@ -180,7 +182,7 @@ function PoolCard({ pool, onUpdate }) {
       }
       
       const tweetId = tweetIdMatch[1];
-      const apiEndpoint = `${API_URL}/api/twitter/${tweetId}/likes`;
+      const apiEndpoint = `${API_URL}/twitter/${tweetId}/likes`;
       console.log('Fetching Twitter metrics from:', apiEndpoint);
       
       const response = await fetch(apiEndpoint);
@@ -204,7 +206,7 @@ function PoolCard({ pool, onUpdate }) {
 
   const fetchHeartCount = async (poolId) => {
     try {
-      const response = await fetch(`${API_URL}/api/pools/${poolId}/hearts`);
+      const response = await fetch(`${API_URL}/pools/${poolId}/hearts`);
       if (response.ok) {
         const data = await response.json();
         return data.heartCount || 0;
