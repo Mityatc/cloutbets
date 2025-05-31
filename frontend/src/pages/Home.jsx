@@ -259,56 +259,56 @@ const Home = () => {
       </div>
       
       {/* Third Section - Social Media Message */}
-      <div className="relative h-screen w-full flex bg-black section-transition fade-in-section">
+      <div className="relative min-h-screen w-full flex flex-col lg:flex-row bg-black section-transition fade-in-section">
         {/* Gaming transition background */}
         <div className="absolute inset-0 bg-gradient-to-br from-red-900 via-black to-orange-900 opacity-20 parallax-slow"></div>
         
-        {/* Left Side - Social Media Message */}
-        <div className="w-1/2 bg-black flex flex-col justify-center items-start p-12 relative">
-          <div className="relative z-10 text-white">
-            <h2 className="text-6xl font-bold mb-6 bg-gradient-to-r from-red-500 to-orange-500 bg-clip-text text-transparent">
+        {/* Left Side - Social Media Message - Responsive */}
+        <div className="w-full lg:w-1/2 bg-black flex flex-col justify-center items-start p-4 sm:p-6 md:p-8 lg:p-12 relative order-2 lg:order-1">
+          <div className="relative z-10 text-white max-w-lg mx-auto lg:mx-0">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 sm:mb-6 bg-gradient-to-r from-red-500 to-orange-500 bg-clip-text text-transparent text-center lg:text-left">
               VIRAL CHAOS
             </h2>
-            <p className="text-xl mb-8 text-gray-300 leading-relaxed max-w-lg">
+            <p className="text-base sm:text-lg lg:text-xl mb-6 lg:mb-8 text-gray-300 leading-relaxed text-center lg:text-left">
             The world runs on trends. While everyone else chases clout, you bet on it and turn trends into wins. Predict the next viral moment, stake your bets, and ride the wave of social media madness.
             </p>
             
-            {/* Action buttons */}
-            <div className="flex flex-col space-y-4 mb-8">
+            {/* Action buttons - Responsive */}
+            <div className="flex flex-col space-y-3 sm:space-y-4 mb-6 lg:mb-8">
               <button 
                 onClick={handleCtaClick}
-                className="bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 text-white px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg"
+                className="bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 text-white px-6 sm:px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg w-full sm:w-auto"
               >
                 BET ON THE HYPE
               </button>
               <button 
                 onClick={handleCtaClick}
-                className="border-2 border-red-500 hover:bg-red-500 hover:text-white text-red-500 px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105"
+                className="border-2 border-red-500 hover:bg-red-500 hover:text-white text-red-500 px-6 sm:px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105 w-full sm:w-auto"
               >
                 JOIN THE GAME
               </button>
             </div>
             
-            {/* Stats */}
-            <div className="flex space-x-8 text-sm">
+            {/* Stats - Responsive */}
+            <div className="flex flex-col sm:flex-row justify-center lg:justify-start space-y-4 sm:space-y-0 sm:space-x-8 text-sm">
               <div className="text-center">
-                <div className="text-2xl font-bold text-red-400">VIRAL</div>
+                <div className="text-xl sm:text-2xl font-bold text-red-400">VIRAL</div>
                 <div className="text-gray-400">Content</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-orange-400">BIG</div>
+                <div className="text-xl sm:text-2xl font-bold text-orange-400">BIG</div>
                 <div className="text-gray-400">Profits</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-yellow-400">FAST</div>
+                <div className="text-xl sm:text-2xl font-bold text-yellow-400">FAST</div>
                 <div className="text-gray-400">Money</div>
               </div>
             </div>
           </div>
         </div>
         
-        {/* Right Side - Social Media Image */}
-        <div className="w-1/2 relative overflow-hidden">
+        {/* Right Side - Social Media Image - Responsive */}
+        <div className="w-full lg:w-1/2 relative overflow-hidden min-h-[40vh] lg:min-h-screen order-1 lg:order-2">
           <img
             src={socialMediaImage}
             alt="Social Media Impact"
@@ -317,7 +317,8 @@ const Home = () => {
           
           {/* Dark overlay for dramatic effect */}
           <div className="absolute inset-0 bg-gradient-to-r from-black via-transparent to-transparent opacity-40"></div>
-          <div className="absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-black to-transparent opacity-50"></div>
+          <div className="absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-black to-transparent opacity-50 hidden lg:block"></div>
+          <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black to-transparent opacity-50 lg:hidden"></div>
         </div>
       </div>
       
@@ -363,48 +364,50 @@ const Home = () => {
         </div>
         
         {/* Overlay Text - Welcome to Cloutbets */}
-        <div className="absolute inset-0 flex items-center justify-center z-20">
-          <h1 className="text-8xl font-bold text-white text-center leading-tight drop-shadow-2xl">
-            Welcome to &nbsp; 
-            <span className="bg-gradient-to-r from-yellow-400 to-blue-400 bg-clip-text text-transparent">
-              Cloutbets
+        <div className="absolute inset-0 flex items-center justify-center z-20 px-4">
+          <h1 className="text-3xl sm:text-4xl md:text-6xl lg:text-8xl font-bold text-white text-center leading-tight drop-shadow-2xl">
+            <span className="block sm:inline">Welcome to</span>
+            <span className="block sm:inline sm:ml-4">
+              <span className="bg-gradient-to-r from-yellow-400 to-blue-400 bg-clip-text text-transparent">
+                Cloutbets
+              </span>
             </span>
           </h1>
         </div>
       </div>
       
       {/* Platforms Section */}
-      <div className="relative h-screen w-full bg-black flex flex-col items-center justify-center section-transition fade-in-section">
+      <div className="relative min-h-screen w-full bg-black flex flex-col items-center justify-center section-transition fade-in-section py-8 px-4">
         {/* Gaming grid background */}
         <div className="absolute inset-0 bg-gradient-to-r from-cyan-900 via-black to-green-900 opacity-15 parallax-slow"></div>
         
         {/* GTA-style Platforms Heading */}
-        <div className="mb-16">
-          <h2 className="text-9xl font-black text-white text-center uppercase tracking-wider transform -skew-x-6 relative">
-            <span className="absolute inset-0 text-yellow-400 transform translate-x-2 translate-y-2 blur-sm">PLATFORMS</span>
+        <div className="mb-8 sm:mb-12 lg:mb-16">
+          <h2 className="text-4xl sm:text-6xl md:text-7xl lg:text-9xl font-black text-white text-center uppercase tracking-wider transform -skew-x-6 relative">
+            <span className="absolute inset-0 text-yellow-400 transform translate-x-1 translate-y-1 sm:translate-x-2 sm:translate-y-2 blur-sm">PLATFORMS</span>
             <span className="relative z-10 bg-gradient-to-r from-white via-gray-300 to-white bg-clip-text text-transparent">PLATFORMS</span>
-            {/* GTA-style border effects */}
-            <div className="absolute -inset-4 border-4 border-yellow-400 transform skew-x-6 opacity-30"></div>
-            <div className="absolute -inset-2 border-2 border-white transform skew-x-3 opacity-20"></div>
+            {/* GTA-style border effects - responsive */}
+            <div className="absolute -inset-2 sm:-inset-4 border-2 sm:border-4 border-yellow-400 transform skew-x-6 opacity-30"></div>
+            <div className="absolute -inset-1 sm:-inset-2 border-1 sm:border-2 border-white transform skew-x-3 opacity-20"></div>
           </h2>
         </div>
         
-        {/* Platform Logos */}
-        <div className="flex items-center justify-center space-x-12 w-full max-w-6xl">
-          <div className="w-48 h-48 flex items-center justify-center transition-all transform hover:scale-110 p-4">
+        {/* Platform Logos - Responsive Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-6 lg:gap-12 w-full max-w-6xl px-4">
+          <div className="w-24 h-24 sm:w-32 sm:h-32 md:w-40 md:h-40 lg:w-48 lg:h-48 flex items-center justify-center transition-all transform hover:scale-110 p-2 sm:p-4 mx-auto">
             <img src={platform1} alt="Platform 1" className="w-full h-full object-contain filter drop-shadow-lg" />
           </div>
-          <div className="w-48 h-48 flex items-center justify-center transition-all transform hover:scale-110 p-2">
-            <img src={platform2} alt="Platform 2" className="w-full h-full object-contain filter drop-shadow-lg scale-125" />
+          <div className="w-24 h-24 sm:w-32 sm:h-32 md:w-40 md:h-40 lg:w-48 lg:h-48 flex items-center justify-center transition-all transform hover:scale-110 p-1 sm:p-2 mx-auto">
+            <img src={platform2} alt="Platform 2" className="w-full h-full object-contain filter drop-shadow-lg scale-110 sm:scale-125" />
           </div>
-          <div className="w-48 h-48 flex items-center justify-center transition-all transform hover:scale-110 p-4">
+          <div className="w-24 h-24 sm:w-32 sm:h-32 md:w-40 md:h-40 lg:w-48 lg:h-48 flex items-center justify-center transition-all transform hover:scale-110 p-2 sm:p-4 mx-auto">
             <img src={platform3} alt="Platform 3" className="w-full h-full object-contain filter drop-shadow-lg" />
           </div>
-          <div className="w-48 h-48 flex items-center justify-center transition-all transform hover:scale-110 p-2">
-            <img src={platform4} alt="Platform 4" className="w-full h-full object-contain filter drop-shadow-lg scale-125" />
+          <div className="w-24 h-24 sm:w-32 sm:h-32 md:w-40 md:h-40 lg:w-48 lg:h-48 flex items-center justify-center transition-all transform hover:scale-110 p-1 sm:p-2 mx-auto">
+            <img src={platform4} alt="Platform 4" className="w-full h-full object-contain filter drop-shadow-lg scale-110 sm:scale-125" />
           </div>
-          <div className="w-48 h-48 flex items-center justify-center transition-all transform hover:scale-110 p-1">
-            <img src={platform5} alt="Platform 5" className="w-full h-full object-contain filter drop-shadow-lg scale-150" />
+          <div className="w-24 h-24 sm:w-32 sm:h-32 md:w-40 md:h-40 lg:w-48 lg:h-48 flex items-center justify-center transition-all transform hover:scale-110 p-1 mx-auto col-span-2 sm:col-span-1">
+            <img src={platform5} alt="Platform 5" className="w-full h-full object-contain filter drop-shadow-lg scale-125 sm:scale-150" />
           </div>
         </div>
       </div>
@@ -445,16 +448,16 @@ const Home = () => {
         </div>
         
         {/* GTA-style Overlay Text */}
-        <div className="absolute inset-0 flex items-center justify-center z-20">
+        <div className="absolute inset-0 flex items-center justify-center z-20 px-4">
           <div className="text-center">
-            <h1 className="text-8xl font-black text-white uppercase tracking-wider transform -skew-x-3 relative mb-4">
-              <span className="absolute inset-0 text-green-400 transform translate-x-3 translate-y-3 blur-sm">BET ON VIRAL</span>
+            <h1 className="text-3xl sm:text-4xl md:text-6xl lg:text-8xl font-black text-white uppercase tracking-wider transform -skew-x-3 relative mb-2 sm:mb-4">
+              <span className="absolute inset-0 text-green-400 transform translate-x-1 translate-y-1 sm:translate-x-3 sm:translate-y-3 blur-sm">BET ON VIRAL</span>
               <span className="relative z-10 bg-gradient-to-r from-white via-yellow-300 to-white bg-clip-text text-transparent">BET ON VIRAL</span>
-              {/* GTA-style border effects */}
-              <div className="absolute -inset-6 border-4 border-green-400 transform skew-x-3 opacity-25"></div>
-              <div className="absolute -inset-3 border-2 border-yellow-400 transform skew-x-2 opacity-20"></div>
+              {/* GTA-style border effects - responsive */}
+              <div className="absolute -inset-3 sm:-inset-6 border-2 sm:border-4 border-green-400 transform skew-x-3 opacity-25"></div>
+              <div className="absolute -inset-1 sm:-inset-3 border-1 sm:border-2 border-yellow-400 transform skew-x-2 opacity-20"></div>
             </h1>
-            <p className="text-2xl text-gray-300 font-semibold uppercase tracking-wide">
+            <p className="text-sm sm:text-lg md:text-xl lg:text-2xl text-gray-300 font-semibold uppercase tracking-wide px-4">
               Profit from predicting the next viral sensation
             </p>
           </div>
@@ -462,7 +465,7 @@ const Home = () => {
       </div>
       
       {/* Trend Betting Section */}
-      <div className="relative h-screen w-full bg-black overflow-hidden section-transition fade-in-section">
+      <div className="relative min-h-screen w-full bg-black overflow-hidden section-transition fade-in-section">
         {/* Neon transition background */}
         <div className="absolute inset-0 bg-gradient-to-bl from-blue-900 via-black to-cyan-900 opacity-25 parallax-slow"></div>
         
@@ -479,8 +482,8 @@ const Home = () => {
           <div className="absolute inset-0 bg-gradient-to-r from-black via-transparent to-black opacity-60"></div>
         </div>
         
-        {/* Floating Left Image */}
-        <div className="absolute top-16 left-16 w-80 h-80 transform rotate-6 hover:rotate-12 transition-transform duration-500">
+        {/* Floating Left Image - Responsive positioning */}
+        <div className="absolute top-4 left-4 sm:top-8 sm:left-8 md:top-16 md:left-16 w-32 h-32 sm:w-48 sm:h-48 md:w-80 md:h-80 transform rotate-6 hover:rotate-12 transition-transform duration-500">
           <img
             src={leftTrendImage}
             alt="Trend Analysis"
@@ -489,28 +492,28 @@ const Home = () => {
           <div className="absolute inset-0 bg-gradient-to-br from-blue-500 via-transparent to-purple-600 opacity-30 rounded-2xl"></div>
         </div>
         
-        {/* Bottom Right Text Block */}
-        <div className="absolute bottom-20 right-16 max-w-2xl">
-          <div className="bg-black bg-opacity-80 p-8 rounded-lg border-l-4 border-blue-500 backdrop-blur-sm">
-            <h2 className="text-5xl font-bold text-white mb-4 leading-tight">
+        {/* Content Block - Responsive positioning */}
+        <div className="absolute bottom-4 left-4 right-4 sm:bottom-8 sm:left-8 sm:right-8 md:bottom-20 md:right-16 md:left-auto md:max-w-2xl">
+          <div className="bg-black bg-opacity-80 p-4 sm:p-6 md:p-8 rounded-lg border-l-4 border-blue-500 backdrop-blur-sm">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-2 sm:mb-4 leading-tight">
               MASTER THE 
-              <span className="block text-6xl bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">
+              <span className="block text-2xl sm:text-3xl md:text-4xl lg:text-6xl bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">
                 TREND GAME
               </span>
             </h2>
-            <p className="text-xl text-gray-300 mb-6 leading-relaxed">
+            <p className="text-sm sm:text-base md:text-lg lg:text-xl text-gray-300 mb-4 sm:mb-6 leading-relaxed">
               Join the elite circle of trend predictors. Place strategic bets, analyze patterns, and turn viral moments into profit streams.
             </p>
-            <div className="flex space-x-4">
+            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
               <button 
                 onClick={handleCtaClick}
-                className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white px-6 py-3 rounded-lg font-bold transition-all transform hover:scale-105"
+                className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white px-4 sm:px-6 py-2 sm:py-3 rounded-lg font-bold transition-all transform hover:scale-105 text-sm sm:text-base"
               >
                 START TRADING
               </button>
               <button 
                 onClick={handleCtaClick}
-                className="border-2 border-blue-500 text-blue-400 hover:bg-blue-500 hover:text-white px-6 py-3 rounded-lg font-bold transition-all"
+                className="border-2 border-blue-500 text-blue-400 hover:bg-blue-500 hover:text-white px-4 sm:px-6 py-2 sm:py-3 rounded-lg font-bold transition-all text-sm sm:text-base"
               >
                 LEARN MORE
               </button>
@@ -518,20 +521,20 @@ const Home = () => {
           </div>
         </div>
         
-        {/* Top Left Stats/Numbers */}
-        <div className="absolute top-20 left-1/2 transform -translate-x-1/2">
-          <div className="flex space-x-8 text-center">
-            <div className="bg-black bg-opacity-60 p-4 rounded-lg backdrop-blur-sm">
-              <div className="text-3xl font-bold text-cyan-400">$2.4M</div>
-              <div className="text-sm text-gray-400">TOTAL WINNINGS</div>
+        {/* Top Stats - Responsive */}
+        <div className="absolute top-4 left-1/2 transform -translate-x-1/2 sm:top-8 md:top-20">
+          <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 md:gap-8 text-center">
+            <div className="bg-black bg-opacity-60 p-2 sm:p-3 md:p-4 rounded-lg backdrop-blur-sm">
+              <div className="text-lg sm:text-2xl md:text-3xl font-bold text-cyan-400">$2.4M</div>
+              <div className="text-xs sm:text-sm text-gray-400">TOTAL WINNINGS</div>
             </div>
-            <div className="bg-black bg-opacity-60 p-4 rounded-lg backdrop-blur-sm">
-              <div className="text-3xl font-bold text-blue-400">89%</div>
-              <div className="text-sm text-gray-400">SUCCESS RATE</div>
+            <div className="bg-black bg-opacity-60 p-2 sm:p-3 md:p-4 rounded-lg backdrop-blur-sm">
+              <div className="text-lg sm:text-2xl md:text-3xl font-bold text-blue-400">89%</div>
+              <div className="text-xs sm:text-sm text-gray-400">SUCCESS RATE</div>
             </div>
-            <div className="bg-black bg-opacity-60 p-4 rounded-lg backdrop-blur-sm">
-              <div className="text-3xl font-bold text-purple-400">50K+</div>
-              <div className="text-sm text-gray-400">ACTIVE TRADERS</div>
+            <div className="bg-black bg-opacity-60 p-2 sm:p-3 md:p-4 rounded-lg backdrop-blur-sm">
+              <div className="text-lg sm:text-2xl md:text-3xl font-bold text-purple-400">50K+</div>
+              <div className="text-xs sm:text-sm text-gray-400">ACTIVE TRADERS</div>
             </div>
           </div>
         </div>
