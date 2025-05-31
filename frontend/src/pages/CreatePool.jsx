@@ -26,6 +26,8 @@ function CreatePool() {
   const [transactionStatus, setTransactionStatus] = useState(null);
   const [currentMetrics, setCurrentMetrics] = useState(null);
   const [minimumTarget, setMinimumTarget] = useState(1);
+  const [metricsError, setMetricsError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   const extractYouTubeVideoId = (url) => {
     if (!url) return null;
@@ -166,10 +168,13 @@ function CreatePool() {
       if (!contentUrl) {
         setCurrentMetrics(null);
         setMinimumTarget(1);
+        setMetricsError(null);
         return;
       }
       
       setIsLoading(true);
+      setMetricsError(null);
+      
       try {
         let metrics = null;
         let currentValue = 0;
@@ -199,18 +204,62 @@ function CreatePool() {
           try {
             const tweetId = contentUrl.match(/status\/(\d+)/)?.[1];
             if (tweetId) {
-              const response = await fetch(`http://localhost:3001/api/twitter/${tweetId}/${metric}`);
-              if (response.ok) {
-                const data = await response.json();
-                currentValue = data.count || 0;
-                console.log(`X-Twitter Current Twitter ${metric}:`, currentValue);
-              } else {
-                console.log('Twitter API call failed, using 0 as current value');
-                currentValue = 0;
+              console.log(`🔍 Fetching Twitter ${metric} for tweet ${tweetId}...`);
+              console.log(`📡 API URL: ${API_URL}/twitter/${tweetId}/${metric}`);
+              
+              // Create AbortController for timeout (more compatible than AbortSignal.timeout)
+              const controller = new AbortController();
+              const timeoutId = setTimeout(() => controller.abort(), 15000);
+              
+              try {
+                const response = await fetch(`${API_URL}/twitter/${tweetId}/${metric}`, {
+                  method: 'GET',
+                  headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                  },
+                  signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+                console.log(`📊 Response status: ${response.status}`);
+                
+                if (response.ok) {
+                  const data = await response.json();
+                  currentValue = data.count || 0;
+                  console.log(`✅ Twitter ${metric} fetched successfully:`, currentValue);
+                  
+                  // Show user feedback that metrics were loaded
+                  if (currentValue > 0) {
+                    setTransactionStatus(`✅ Current ${metric}: ${currentValue.toLocaleString()}`);
+                    setTimeout(() => setTransactionStatus(null), 3000);
+                  }
+                } else {
+                  const errorText = await response.text();
+                  console.error(`❌ Twitter API call failed with status ${response.status}:`, errorText);
+                  setMetricsError(`Failed to fetch current ${metric}. Using manual target entry.`);
+                  currentValue = 0;
+                }
+              } catch (fetchError) {
+                clearTimeout(timeoutId);
+                throw fetchError;
               }
+            } else {
+              setMetricsError('Invalid Twitter URL format');
+              currentValue = 0;
             }
           } catch (error) {
-            console.error('Error fetching Twitter metrics:', error);
+            console.error('❌ Error fetching Twitter metrics:', error);
+            
+            // Provide specific error messages for different failure types
+            if (error.name === 'AbortError') {
+              setMetricsError('Request timeout - please check your internet connection and try again');
+            } else if (error.message.includes('fetch')) {
+              setMetricsError('Network error - unable to connect to metrics API. Using manual target entry.');
+            } else {
+              setMetricsError(`Metrics loading failed: ${error.message}. Using manual target entry.`);
+            }
+            
             currentValue = 0;
           }
         }
@@ -232,12 +281,13 @@ function CreatePool() {
         console.error('Error loading metrics:', error);
         setCurrentMetrics(null);
         setMinimumTarget(1);
+        setMetricsError('Failed to load metrics. You can manually set a target value.');
       }
       setIsLoading(false);
     };
 
     loadMetrics();
-  }, [contentUrl, platform, metric]);
+  }, [contentUrl, platform, metric, retryCount]);
 
   // Update metric when platform changes
   useEffect(() => {
@@ -527,6 +577,29 @@ function CreatePool() {
                   </div>
                 )}
 
+                {/* Metrics Error Display with Retry */}
+                {metricsError && (
+                  <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <h3 className="text-yellow-400 font-semibold">⚠️ Metrics Loading Issue</h3>
+                      <button
+                        onClick={() => {
+                          setRetryCount(prev => prev + 1);
+                          setMetricsError(null);
+                        }}
+                        className="bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-400 px-3 py-1 rounded text-xs font-medium transition-colors"
+                        disabled={isLoading}
+                      >
+                        {isLoading ? 'Retrying...' : 'Retry'}
+                      </button>
+                    </div>
+                    <p className="text-yellow-300 text-sm mb-2">{metricsError}</p>
+                    <p className="text-yellow-200 text-xs">
+                      💡 You can still create a pool by manually setting a target value above the current {metric} count.
+                    </p>
+                  </div>
+                )}
+
                 {/* Platform Specific Metrics */}
                 {platform === 'youtube' && videoMetrics && (
                   <div className="mt-4 bg-red-500/10 border border-red-500/20 rounded-lg p-3">
@@ -565,6 +638,23 @@ function CreatePool() {
                         <p className="text-white/60">Subreddit</p>
                         <p className="text-white font-semibold">r/{redditMetrics.subreddit}</p>
                       </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Debug Information (helpful for mobile troubleshooting) */}
+                {process.env.NODE_ENV === 'development' && (
+                  <div className="bg-gray-500/10 border border-gray-500/20 rounded-lg p-3 text-xs">
+                    <h3 className="text-gray-400 font-semibold mb-2">🔧 Debug Info</h3>
+                    <div className="space-y-1 text-gray-300">
+                      <p>API URL: {API_URL}</p>
+                      <p>Platform: {platform}</p>
+                      <p>Metric: {metric}</p>
+                      <p>Current Value: {currentMetrics?.[metric] ?? 'Not loaded'}</p>
+                      <p>Minimum Target: {minimumTarget}</p>
+                      <p>Retry Count: {retryCount}</p>
+                      <p>User Agent: {navigator.userAgent.includes('Mobile') ? 'Mobile' : 'Desktop'}</p>
+                      <p>Network: {navigator.onLine ? 'Online' : 'Offline'}</p>
                     </div>
                   </div>
                 )}
