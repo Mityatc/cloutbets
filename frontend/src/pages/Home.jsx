@@ -125,54 +125,55 @@ const Home = () => {
 
   return (
     <div className="min-h-screen section-transition">
-      {/* Hero Section */}
-      <div className="relative h-screen w-full flex section-transition fade-in-section">
+      {/* Hero Section - Responsive */}
+      <div className="relative min-h-screen w-full flex flex-col lg:flex-row section-transition fade-in-section">
         {/* Background gradient for smooth transition */}
         <div className="absolute inset-0 bg-gradient-to-b from-black via-transparent to-black opacity-20 parallax-slow"></div>
-        {/* Left Side - Text Content */}
-        <div className="w-1/2 bg-black flex flex-col justify-center items-start p-12 relative">
+        
+        {/* Left Side - Text Content - Now responsive */}
+        <div className="w-full lg:w-1/2 bg-black flex flex-col justify-center items-start p-4 sm:p-6 md:p-8 lg:p-12 relative min-h-screen lg:min-h-0">
           {/* Background gradient for smooth transition */}
-          <div className="absolute inset-0 bg-gradient-to-r from-black via-black to-transparent"></div>
+          <div className="absolute inset-0 bg-gradient-to-r from-black via-black to-transparent lg:to-transparent"></div>
           
           {/* Content */}
-          <div className="relative z-10 text-white">
-            <h1 className="text-6xl font-bold mb-6 bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
+          <div className="relative z-10 text-white w-full max-w-lg mx-auto lg:mx-0">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 lg:mb-6 bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent text-center lg:text-left">
               CLOUTBETS
             </h1>
-            <p className="text-xl mb-8 text-gray-300 leading-relaxed max-w-lg">
+            <p className="text-base sm:text-lg lg:text-xl mb-6 lg:mb-8 text-gray-300 leading-relaxed text-center lg:text-left">
             Dive into the ultimate crypto-powered betting experience. Place your bets, win big, and dominate the leaderboard in this high-stakes world of CloutBet.
             </p>
             
-            {/* Game-style buttons */}
-            <div className="flex flex-col space-y-4 mb-8">
-              <button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg">
+            {/* Game-style buttons - Now responsive */}
+            <div className="flex flex-col space-y-3 sm:space-y-4 mb-6 lg:mb-8 w-full">
+              <button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-6 sm:px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg w-full sm:w-auto">
                 BET NOW
               </button>
-              <button className="border-2 border-white hover:bg-white hover:text-black text-white px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105">
+              <button className="border-2 border-white hover:bg-white hover:text-black text-white px-6 sm:px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105 w-full sm:w-auto">
                 LEARN MORE
               </button>
             </div>
             
-            {/* Game stats or features */}
-            <div className="flex space-x-8 text-sm">
+            {/* Game stats or features - Now responsive */}
+            <div className="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-8 text-sm justify-center lg:justify-start">
               <div className="text-center">
-                <div className="text-2xl font-bold text-blue-400">10M+</div>
+                <div className="text-xl sm:text-2xl font-bold text-blue-400">10M+</div>
                 <div className="text-gray-400">Users</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-green-400">4.8★</div>
+                <div className="text-xl sm:text-2xl font-bold text-green-400">4.8★</div>
                 <div className="text-gray-400">Rating</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-purple-400">TRUST</div>
+                <div className="text-xl sm:text-2xl font-bold text-purple-400">TRUST</div>
                 <div className="text-gray-400">Worthy</div>
               </div>
             </div>
           </div>
         </div>
         
-        {/* Right Side - Complete Image */}
-        <div className="w-1/2 relative overflow-hidden">
+        {/* Right Side - Complete Image - Now responsive */}
+        <div className="w-full lg:w-1/2 relative overflow-hidden order-first lg:order-last min-h-[40vh] lg:min-h-screen">
           <img
             src={heroImage}
             alt="Game Hero"
@@ -180,17 +181,18 @@ const Home = () => {
           />
           
           {/* Optional: Subtle overlay for blending */}
-          <div className="absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-black to-transparent opacity-30"></div>
+          <div className="absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-black to-transparent opacity-30 hidden lg:block"></div>
+          <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black to-transparent opacity-50 lg:hidden"></div>
         </div>
       </div>
       
-      {/* Second Section - Video on Left */}
-      <div className="relative h-screen w-full flex bg-black section-transition fade-in-section">
+      {/* Second Section - Video on Left - Now responsive */}
+      <div className="relative min-h-screen w-full flex flex-col lg:flex-row bg-black section-transition fade-in-section">
         {/* Background transition effect */}
         <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-black to-gray-900 opacity-30 parallax-slow"></div>
         
-        {/* Left Side - Video */}
-        <div className="w-1/2 relative overflow-hidden">
+        {/* Left Side - Video - Now responsive */}
+        <div className="w-full lg:w-1/2 relative overflow-hidden min-h-[40vh] lg:min-h-screen">
           <video
             src={gameVideo}
             autoPlay
@@ -200,22 +202,42 @@ const Home = () => {
             className="w-full h-full object-cover"
           />
           
-          {/* Optional: Overlay for blending */}
-          <div className="absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-black to-transparent opacity-30"></div>
+          {/* Optional: Subtle overlay for smooth transition to text */}
+          <div className="absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-black to-transparent opacity-30 hidden lg:block"></div>
+          <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black to-transparent opacity-50 lg:hidden"></div>
         </div>
         
-        {/* Right Side - Content Area */}
-        <div className="w-1/2 bg-black flex flex-col justify-center items-start p-12 relative">
-          {/* Content placeholder - you can add content here */}
-          <div className="relative z-10 text-white">
-            <h2 className="text-5xl font-bold mb-6 bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
-              EXPERIENCE THE THRIL
+        {/* Right Side - Text Content - Now responsive */}
+        <div className="w-full lg:w-1/2 bg-black flex flex-col justify-center items-center lg:items-start p-4 sm:p-6 md:p-8 lg:p-12 relative">
+          {/* Background gradient for smooth blending */}
+          <div className="absolute inset-0 bg-gradient-to-l from-black via-black to-transparent lg:via-black lg:to-transparent"></div>
+          
+          {/* Content */}
+          <div className="relative z-10 text-white max-w-lg text-center lg:text-left">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 lg:mb-6 bg-gradient-to-r from-cyan-400 to-green-400 bg-clip-text text-transparent">
+              EPIC GAMING
             </h2>
-            <p className="text-xl mb-8 text-gray-300 leading-relaxed max-w-lg">
-            Dive into the world of high-stakes betting, thrilling wins, and the adrenaline rush that awaits you.
+            <p className="text-base sm:text-lg lg:text-xl mb-6 lg:mb-8 text-gray-300 leading-relaxed">
+              Experience the thrill of next-generation crypto betting. Advanced algorithms, real-time predictions, and massive rewards await.
             </p>
             
-            {/* Additional content can go here */}
+            {/* Features grid - Now responsive */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 lg:mb-8">
+              <div className="bg-white/5 rounded-lg p-3 sm:p-4 border border-cyan-400/30">
+                <div className="text-cyan-400 text-xl sm:text-2xl mb-2">⚡</div>
+                <div className="text-white font-semibold text-sm sm:text-base">Instant Payouts</div>
+                <div className="text-gray-400 text-xs sm:text-sm">Lightning-fast rewards</div>
+              </div>
+              <div className="bg-white/5 rounded-lg p-3 sm:p-4 border border-green-400/30">
+                <div className="text-green-400 text-xl sm:text-2xl mb-2">🚀</div>
+                <div className="text-white font-semibold text-sm sm:text-base">High Returns</div>
+                <div className="text-gray-400 text-xs sm:text-sm">Massive multipliers</div>
+              </div>
+            </div>
+            
+            <button className="bg-gradient-to-r from-cyan-500 to-green-500 hover:from-cyan-400 hover:to-green-400 text-white px-6 sm:px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg w-full sm:w-auto">
+              START PLAYING
+            </button>
           </div>
         </div>
       </div>

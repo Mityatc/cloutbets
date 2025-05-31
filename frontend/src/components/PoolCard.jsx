@@ -726,15 +726,15 @@ function PoolCard({ pool, onUpdate }) {
   };
 
   return (
-    <div className="bg-dark-lighter/30 rounded-lg p-3 backdrop-blur-sm border border-white/10">
+    <div className="bg-dark-lighter/30 rounded-lg p-2 sm:p-3 backdrop-blur-sm border border-white/10">
       {error && (
         <div className="mb-2 p-2 bg-red-500/10 border border-red-500/20 rounded text-xs">
           <p className="text-red-400">{error}</p>
         </div>
       )}
 
-      {/* Content Embed - Smaller */}
-      <div className="mb-3">
+      {/* Content Embed - Responsive */}
+      <div className="mb-2 sm:mb-3">
         {renderContent()}
       </div>
 
@@ -753,23 +753,23 @@ function PoolCard({ pool, onUpdate }) {
         </div>
       )}
 
-      {/* Title and Description - More Compact */}
-      <div className="mb-3">
+      {/* Title and Description - Responsive */}
+      <div className="mb-2 sm:mb-3">
         <button
           onClick={() => navigate(`/pool/${pool._id || pool.id}`)}
           className="text-left w-full hover:bg-white/5 rounded p-1 -m-1 transition-colors group"
         >
-          <h3 className="text-sm font-semibold text-white mb-1 group-hover:text-cyan-400 transition-colors line-clamp-1">
+          <h3 className="text-xs sm:text-sm font-semibold text-white mb-1 group-hover:text-cyan-400 transition-colors line-clamp-1">
             {pool.title || 'Untitled Pool'}
           </h3>
           <p className="text-white/60 text-xs line-clamp-1">{pool.description || 'No description provided'}</p>
         </button>
       </div>
 
-      {/* Combined Target + Pool Info + Current Metrics */}
-      <div className="mb-3 p-2 bg-white/5 rounded">
-        <div className="flex justify-between items-center mb-2">
-          <div className="flex-1">
+      {/* Combined Target + Pool Info + Current Metrics - Responsive */}
+      <div className="mb-2 sm:mb-3 p-2 bg-white/5 rounded">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-2 gap-2">
+          <div className="flex-1 w-full sm:w-auto">
             <p className="text-white/60 text-xs">🎯 Target: {(pool.targetValue || pool.target || 0).toLocaleString()} {pool.metricType || pool.metric || 'metric'}</p>
             {/* Current Metrics Display */}
             <div className="mt-1">
@@ -803,17 +803,17 @@ function PoolCard({ pool, onUpdate }) {
                   </p>
                   {videoMetrics && (
                     <div className="mt-2">
-                      {/* YouTube Stats Grid - Same as Reddit */}
-                      <div className="grid grid-cols-3 gap-2">
-                        <div className="p-2 bg-white/5 rounded text-center">
+                      {/* YouTube Stats Grid - Responsive */}
+                      <div className="grid grid-cols-3 gap-1 sm:gap-2">
+                        <div className="p-1 sm:p-2 bg-white/5 rounded text-center">
                           <p className="text-white/60 text-xs">Views</p>
                           <p className="text-white font-semibold text-xs">{videoMetrics.views?.toLocaleString() || 0}</p>
                         </div>
-                        <div className="p-2 bg-white/5 rounded text-center">
+                        <div className="p-1 sm:p-2 bg-white/5 rounded text-center">
                           <p className="text-white/60 text-xs">Likes</p>
                           <p className="text-white font-semibold text-xs">{videoMetrics.likes?.toLocaleString() || 0}</p>
                         </div>
-                        <div className="p-2 bg-white/5 rounded text-center">
+                        <div className="p-1 sm:p-2 bg-white/5 rounded text-center">
                           <p className="text-white/60 text-xs">Comments</p>
                           <p className="text-white font-semibold text-xs">{videoMetrics.comments?.toLocaleString() || 0}</p>
                         </div>
@@ -903,17 +903,18 @@ function PoolCard({ pool, onUpdate }) {
           </div>
           <button
             onClick={() => navigate(`/pool/${pool._id || pool.id}`)}
-            className="text-cyan-400 hover:text-cyan-300 transition-colors text-xs"
+            className="text-cyan-400 hover:text-cyan-300 transition-colors text-xs whitespace-nowrap sm:ml-2"
           >
             💬 Comments
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <div className="text-center">
+        {/* Pool Stats - Responsive Grid */}
+        <div className="grid grid-cols-2 gap-1 sm:gap-2 text-xs">
+          <div className="text-center p-1 sm:p-0">
             <span className="text-white/60">🚀 </span>
             <span className="text-white font-medium">{((pool.favorAmount || 0) / LAMPORTS_PER_SOL).toFixed(3)} SOL</span>
           </div>
-          <div className="text-center">
+          <div className="text-center p-1 sm:p-0">
             <span className="text-white/60">💩 </span>
             <span className="text-white font-medium">{((pool.againstAmount || 0) / LAMPORTS_PER_SOL).toFixed(3)} SOL</span>
           </div>
@@ -922,9 +923,9 @@ function PoolCard({ pool, onUpdate }) {
 
       {!isPoolEnded && (
         <>
-          {/* Compact Betting Interface */}
+          {/* Compact Betting Interface - Responsive */}
           <div className="mb-2 p-2 bg-white/5 rounded">
-            <div className="grid grid-cols-2 gap-2 mb-2">
+            <div className="grid grid-cols-2 gap-1 sm:gap-2 mb-2">
               <button
                 onClick={() => setSelectedOption('favor')}
                 disabled={isLoading}
@@ -948,7 +949,7 @@ function PoolCard({ pool, onUpdate }) {
                 💩 No Chance
               </button>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-1 sm:gap-2">
             <input
               type="number"
               value={betAmount}
@@ -962,7 +963,7 @@ function PoolCard({ pool, onUpdate }) {
           <button
             onClick={handleBet}
             disabled={!selectedOption || !betAmount || isLoading}
-                className="bg-neon-green text-black px-3 py-1 rounded font-medium hover:bg-neon-green/90 transition-colors disabled:opacity-50 text-xs"
+                className="bg-neon-green text-black px-2 sm:px-3 py-1 rounded font-medium hover:bg-neon-green/90 transition-colors disabled:opacity-50 text-xs"
           >
                 {isLoading ? 'Betting...' : 'Bet'}
           </button>
@@ -973,7 +974,7 @@ function PoolCard({ pool, onUpdate }) {
 
       {isPoolEnded && (
         <div className="mb-2 p-2 bg-gray-500/10 border border-gray-500/20 rounded text-center">
-          <div className="text-2xl mb-1">⏰</div>
+          <div className="text-xl sm:text-2xl mb-1">⏰</div>
           <p className="text-white text-xs font-medium">Pool Ended</p>
           {pool.winner && (
             <p className="text-white/80 text-xs mt-1">
@@ -990,7 +991,7 @@ function PoolCard({ pool, onUpdate }) {
           </p>
           <button
             onClick={handleClaim}
-            className="bg-green-500 text-white px-2 py-1 rounded hover:bg-green-600 transition-colors text-xs"
+            className="bg-green-500 text-white px-2 py-1 rounded hover:bg-green-600 transition-colors text-xs w-full sm:w-auto"
             disabled={isLoading}
           >
             {isLoading ? 'Claiming...' : 'Claim'}
@@ -998,14 +999,14 @@ function PoolCard({ pool, onUpdate }) {
         </div>
       )}
 
-      {/* Compact Timer + View Details */}
-      <div className="flex justify-between items-center">
-        <div className="text-xs">
+      {/* Compact Timer + View Details - Responsive */}
+      <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
+        <div className="text-xs order-2 sm:order-1">
         <CountdownTimer endTime={pool.endTime} onEnd={() => setIsPoolEnded(true)} />
         </div>
         <button
           onClick={() => navigate(`/pool/${pool._id || pool.id}`)}
-          className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-400 hover:to-pink-400 text-white px-3 py-1 rounded font-medium transition-all duration-200 text-xs"
+          className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-400 hover:to-pink-400 text-white px-3 py-1 rounded font-medium transition-all duration-200 text-xs w-full sm:w-auto order-1 sm:order-2"
         >
           View Details
         </button>
