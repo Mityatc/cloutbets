@@ -24,7 +24,7 @@ export default defineConfig({
     },
     define: {
         'process.env': {},
-        global: {}
+        global: 'globalThis'
     },
     optimizeDeps: {
         esbuildOptions: {
@@ -35,6 +35,11 @@ export default defineConfig({
     },
     build: {
         rollupOptions: {
+            onwarn(warning, warn) {
+                if (warning.code === 'CIRCULAR_DEPENDENCY') return;
+                warn(warning);
+            },
+            external: [], // Empty array to avoid conflicts
             output: {
                 manualChunks: {
                     'cardinal-token-manager': ['@cardinal/token-manager'],
