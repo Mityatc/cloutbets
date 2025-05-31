@@ -1,32 +1,30 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'path'
-import { nodePolyfills } from 'vite-plugin-node-polyfills'
 
 // https://vitejs.dev/config/
 export default defineConfig({
     plugins: [
         react(),
-        nodePolyfills({
-            include: ['crypto', 'stream', 'util', 'buffer', 'process'],
-            globals: {
-                Buffer: true,
-                global: true,
-                process: true,
-            },
-        }),
     ],
     resolve: {
         alias: {
             '@cardinal/token-manager': resolve(__dirname, 'node_modules/@cardinal/token-manager/dist/cjs/index.js'),
             '@cardinal/common': resolve(__dirname, 'node_modules/@cardinal/common/dist/cjs/index.js'),
+            'crypto': 'crypto-browserify',
+            'stream': 'stream-browserify',
+            'util': 'util',
+            'buffer': 'buffer',
+            'process': 'process/browser',
         }
     },
     define: {
         'process.env': {},
-        global: 'globalThis'
+        global: 'globalThis',
+        'process': 'process',
     },
     optimizeDeps: {
+        include: ['buffer', 'process'],
         esbuildOptions: {
             define: {
                 global: 'globalThis'
@@ -34,12 +32,9 @@ export default defineConfig({
         }
     },
     build: {
+        target: 'es2020',
         rollupOptions: {
-            onwarn(warning, warn) {
-                if (warning.code === 'CIRCULAR_DEPENDENCY') return;
-                warn(warning);
-            },
-            external: [], // Empty array to avoid conflicts
+            plugins: [],
             output: {
                 manualChunks: {
                     'cardinal-token-manager': ['@cardinal/token-manager'],
