@@ -4,7 +4,7 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import { WalletBalance } from '../components/WalletBalance';
 import PoolCard from '../components/PoolCard';
-import { getPools, clearCache, completeReset } from '../services/api';
+import { getPools } from '../services/api';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faXTwitter, faYoutube, faSpotify, faApple, faRedditAlien } from '@fortawesome/free-brands-svg-icons';
 
@@ -13,7 +13,6 @@ function AllPools() {
   const [selectedPlatform, setSelectedPlatform] = useState('all');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [isResetting, setIsResetting] = useState(false);
   const { publicKey } = useWallet();
 
   const loadPools = async () => {
@@ -29,43 +28,6 @@ function AllPools() {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleClearCache = async () => {
-    try {
-      clearCache();
-      alert('Cache cleared! Please refresh the page.');
-      window.location.reload();
-    } catch (error) {
-      console.error('Clear cache failed:', error);
-      alert('Clear cache failed: ' + error.message);
-    }
-  };
-
-  const handleCompleteReset = async () => {
-    if (!window.confirm('⚠️ This will delete ALL pools, bets, and cache. Are you sure?')) {
-      return;
-    }
-    
-    try {
-      setIsResetting(true);
-      await completeReset();
-      alert('✅ Complete reset successful! The page will reload.');
-      window.location.reload();
-    } catch (error) {
-      console.error('Complete reset failed:', error);
-      alert('Reset failed: ' + error.message);
-    } finally {
-      setIsResetting(false);
-    }
-  };
-
-  const debugPools = () => {
-    console.log('Current pools:', pools);
-    console.log('Selected platform:', selectedPlatform);
-    console.log('Loading state:', isLoading);
-    console.log('Error state:', error);
-    alert('Check console for debug information');
   };
 
   useEffect(() => {
@@ -87,32 +49,6 @@ function AllPools() {
             <div className="flex items-center gap-2 order-1 sm:order-none">
               <WalletBalance />
               <WalletMultiButton />
-            </div>
-            
-            {/* Admin Buttons - Responsive */}
-            <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-              <button
-                onClick={handleClearCache}
-                className="bg-yellow-600 text-white px-3 py-2 rounded-lg hover:bg-yellow-700 transition-colors"
-                title="Clear frontend cache"
-              >
-                Clear Cache
-              </button>
-              <button
-                onClick={debugPools}
-                className="bg-blue-600 text-white px-3 py-2 rounded-lg hover:bg-blue-700 transition-colors"
-                title="Debug current pools in console"
-              >
-                Debug
-              </button>
-              <button
-                onClick={handleCompleteReset}
-                disabled={isResetting}
-                className="bg-red-600 text-white px-3 py-2 rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                title="Delete all pools, bets, and cache"
-              >
-                {isResetting ? 'Resetting...' : 'Reset'}
-              </button>
             </div>
             
             {/* Create Pool Button - Responsive */}
