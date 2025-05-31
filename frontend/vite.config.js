@@ -11,20 +11,13 @@ export default defineConfig({
         alias: {
             '@cardinal/token-manager': resolve(__dirname, 'node_modules/@cardinal/token-manager/dist/cjs/index.js'),
             '@cardinal/common': resolve(__dirname, 'node_modules/@cardinal/common/dist/cjs/index.js'),
-            'crypto': 'crypto-browserify',
-            'stream': 'stream-browserify',
-            'util': 'util',
-            'buffer': 'buffer',
-            'process': 'process/browser',
         }
     },
     define: {
         'process.env': {},
         global: 'globalThis',
-        'process': 'process',
     },
     optimizeDeps: {
-        include: ['buffer', 'process'],
         esbuildOptions: {
             define: {
                 global: 'globalThis'
@@ -34,7 +27,7 @@ export default defineConfig({
     build: {
         target: 'es2020',
         rollupOptions: {
-            plugins: [],
+            external: ['crypto', 'stream', 'path', 'util', 'fs', 'os', 'events'],
             output: {
                 manualChunks: {
                     'cardinal-token-manager': ['@cardinal/token-manager'],
