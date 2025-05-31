@@ -81,28 +81,6 @@ function CreatePool() {
     }
   };
 
-  const fetchRedditMetrics = async (postId) => {
-    try {
-      const response = await fetch(`${API_URL}/reddit/post/${postId}`);
-      const data = await response.json();
-      const post = data[0]?.data?.children[0]?.data;
-      
-      if (post) {
-        return {
-          score: post.score,
-          num_comments: post.num_comments,
-          subreddit: post.subreddit,
-          author: post.author,
-          title: post.title
-        };
-      }
-      return null;
-    } catch (error) {
-      console.error('Error fetching Reddit metrics:', error);
-      return null;
-    }
-  };
-
   const fetchYouTubeMetrics = async (videoId) => {
     try {
       const response = await fetch(
@@ -192,12 +170,79 @@ function CreatePool() {
         } else if (platform === 'reddit') {
           const postId = extractRedditPostId(contentUrl);
           if (postId) {
-            metrics = await fetchRedditMetrics(postId);
-            if (metrics) {
-              // Get current value based on selected metric
-              currentValue = metric === 'upvotes' ? (metrics.score || 0) : (metrics.num_comments || 0);
-              setRedditMetrics(metrics);
+            console.log(`🔍 Fetching Reddit ${metric} for post ${postId}...`);
+            console.log(`📡 API URL: ${API_URL}/reddit/post/${postId}`);
+            
+            // Create AbortController for timeout (mobile compatibility)
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
+            
+            try {
+              const response = await fetch(`${API_URL}/reddit/post/${postId}`, {
+                method: 'GET',
+                headers: {
+                  'Accept': 'application/json',
+                  'Content-Type': 'application/json',
+                },
+                signal: controller.signal
+              });
+              
+              clearTimeout(timeoutId);
+              console.log(`📊 Response status: ${response.status}`);
+              
+              if (response.ok) {
+                const data = await response.json();
+                const post = data[0]?.data?.children[0]?.data;
+                
+                if (post) {
+                  metrics = {
+                    score: post.score,
+                    num_comments: post.num_comments,
+                    subreddit: post.subreddit,
+                    author: post.author,
+                    title: post.title
+                  };
+                  
+                  // Get current value based on selected metric
+                  currentValue = metric === 'upvotes' ? (metrics.score || 0) : (metrics.num_comments || 0);
+                  setRedditMetrics(metrics);
+                  
+                  console.log(`✅ Reddit ${metric} fetched successfully:`, currentValue);
+                  
+                  // Show user feedback that metrics were loaded
+                  if (currentValue > 0) {
+                    setTransactionStatus(`✅ Current ${metric}: ${currentValue.toLocaleString()}`);
+                    setTimeout(() => setTransactionStatus(null), 3000);
+                  }
+                } else {
+                  console.error('❌ Reddit API returned no post data');
+                  setMetricsError(`Failed to fetch Reddit post data. Using manual target entry.`);
+                  currentValue = 0;
+                }
+              } else {
+                const errorText = await response.text();
+                console.error(`❌ Reddit API call failed with status ${response.status}:`, errorText);
+                setMetricsError(`Failed to fetch current ${metric}. Using manual target entry.`);
+                currentValue = 0;
+              }
+            } catch (fetchError) {
+              clearTimeout(timeoutId);
+              console.error('❌ Error fetching Reddit metrics:', fetchError);
+              
+              // Provide specific error messages for different failure types
+              if (fetchError.name === 'AbortError') {
+                setMetricsError('Request timeout - please check your internet connection and try again');
+              } else if (fetchError.message.includes('fetch')) {
+                setMetricsError('Network error - unable to connect to Reddit API. Using manual target entry.');
+              } else {
+                setMetricsError(`Reddit metrics loading failed: ${fetchError.message}. Using manual target entry.`);
+              }
+              
+              currentValue = 0;
             }
+          } else {
+            setMetricsError('Invalid Reddit URL format');
+            currentValue = 0;
           }
         } else if (platform === 'twitter') {
           // Fetch real Twitter metrics from backend
@@ -495,27 +540,75 @@ function CreatePool() {
 
       case 'reddit':
         return (
-          <>
-            <blockquote className="reddit-card">
-              <a href={contentUrl}>Reddit Post</a>
-            </blockquote>
-            {redditMetrics && (
-              <div className="mt-4 grid grid-cols-3 gap-4">
-                <div className="p-3 bg-white/5 rounded-lg text-center">
-                  <p className="text-white/60 text-sm">Score</p>
-                  <p className="text-white font-semibold">{redditMetrics.score.toLocaleString()}</p>
+          <div className="bg-orange-500/10 border border-orange-500/20 rounded-lg p-4">
+            {redditMetrics ? (
+              // Show rich preview when metrics are loaded
+              <div className="space-y-3">
+                <div className="border-l-4 border-orange-500 pl-4">
+                  <h3 className="text-orange-400 font-semibold text-lg mb-1">
+                    📱 r/{redditMetrics.subreddit}
+                  </h3>
+                  <p className="text-white text-base font-medium mb-2 line-clamp-3">
+                    {redditMetrics.title}
+                  </p>
+                  <p className="text-orange-300 text-sm">
+                    by u/{redditMetrics.author}
+                  </p>
                 </div>
-                <div className="p-3 bg-white/5 rounded-lg text-center">
-                  <p className="text-white/60 text-sm">Comments</p>
-                  <p className="text-white font-semibold">{redditMetrics.num_comments.toLocaleString()}</p>
+                
+                <div className="grid grid-cols-2 gap-4 mt-4">
+                  <div className="bg-white/5 rounded-lg p-3 text-center">
+                    <p className="text-orange-400 text-sm font-medium">Score</p>
+                    <p className="text-white font-bold text-xl">{redditMetrics.score?.toLocaleString()}</p>
+                  </div>
+                  <div className="bg-white/5 rounded-lg p-3 text-center">
+                    <p className="text-orange-400 text-sm font-medium">Comments</p>
+                    <p className="text-white font-bold text-xl">{redditMetrics.num_comments?.toLocaleString()}</p>
+                  </div>
                 </div>
-                <div className="p-3 bg-white/5 rounded-lg text-center">
-                  <p className="text-white/60 text-sm">Subreddit</p>
-                  <p className="text-white font-semibold">r/{redditMetrics.subreddit}</p>
+                
+                <a 
+                  href={contentUrl} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center text-orange-400 hover:text-orange-300 text-sm font-medium transition-colors"
+                >
+                  <span className="mr-2">🔗</span>
+                  View on Reddit
+                </a>
+              </div>
+            ) : (
+              // Fallback preview when metrics haven't loaded yet
+              <div className="space-y-3">
+                <div className="border-l-4 border-orange-500 pl-4">
+                  <div className="flex items-center space-x-2 mb-2">
+                    <span className="text-2xl">🤖</span>
+                    <h3 className="text-orange-400 font-semibold">Reddit Post</h3>
+                  </div>
+                  <p className="text-white/80 text-sm">
+                    Loading post preview...
+                  </p>
                 </div>
+                
+                <a 
+                  href={contentUrl} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center text-orange-400 hover:text-orange-300 text-sm font-medium transition-colors"
+                >
+                  <span className="mr-2">🔗</span>
+                  View on Reddit
+                </a>
+                
+                {isLoading && (
+                  <div className="flex items-center space-x-2 text-orange-300 text-xs">
+                    <div className="animate-spin w-3 h-3 border border-orange-400 border-t-transparent rounded-full"></div>
+                    <span>Fetching post data...</span>
+                  </div>
+                )}
               </div>
             )}
-          </>
+          </div>
         );
 
       default:
@@ -655,6 +748,19 @@ function CreatePool() {
                       <p>Retry Count: {retryCount}</p>
                       <p>User Agent: {navigator.userAgent.includes('Mobile') ? 'Mobile' : 'Desktop'}</p>
                       <p>Network: {navigator.onLine ? 'Online' : 'Offline'}</p>
+                      {platform === 'reddit' && (
+                        <>
+                          <p>Reddit Post ID: {extractRedditPostId(contentUrl) || 'Not found'}</p>
+                          <p>Reddit Metrics: {redditMetrics ? 'Loaded' : 'Not loaded'}</p>
+                          {redditMetrics && (
+                            <>
+                              <p>Score: {redditMetrics.score}</p>
+                              <p>Comments: {redditMetrics.num_comments}</p>
+                              <p>Subreddit: r/{redditMetrics.subreddit}</p>
+                            </>
+                          )}
+                        </>
+                      )}
                     </div>
                   </div>
                 )}
@@ -713,6 +819,7 @@ function CreatePool() {
               platform === 'youtube' ? 'Enter YouTube video URL' :
               platform === 'spotify' ? 'Enter Spotify track URL' :
               platform === 'apple' ? 'Enter Apple Music track URL' :
+              platform === 'reddit' ? 'Enter Reddit post URL' :
               'Enter content URL'
             }
             required
