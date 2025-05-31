@@ -13,8 +13,8 @@ export const SOLANA_RPC_URL = import.meta.env.VITE_SOLANA_RPC_URL || clusterApiU
 // Solana Network
 export const SOLANA_NETWORK = WalletAdapterNetwork.Devnet;
 
-// Backend API URL
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+// Backend API URL - Updated to use Render deployment by default
+export const API_URL = import.meta.env.VITE_API_URL || 'https://cloutbets.onrender.com/api';
 export const YOUTUBE_API_KEY = import.meta.env.VITE_YOUTUBE_API_KEY;
 export const REDDIT_CLIENT_ID = import.meta.env.VITE_REDDIT_CLIENT_ID;
 export const REDDIT_CLIENT_SECRET = import.meta.env.VITE_REDDIT_CLIENT_SECRET;
