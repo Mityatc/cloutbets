@@ -5,6 +5,8 @@ import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import { WalletBalance } from '../components/WalletBalance';
 import PoolCard from '../components/PoolCard';
 import { getPools, clearCache, completeReset } from '../services/api';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faXTwitter, faYoutube, faSpotify, faApple, faRedditAlien } from '@fortawesome/free-brands-svg-icons';
 
 function AllPools() {
   const [pools, setPools] = useState([]);
@@ -154,11 +156,11 @@ function AllPools() {
                 }}
               >
                 <option value="all" className="bg-gray-800 text-white">All Platforms</option>
-                <option value="twitter" className="bg-gray-800 text-white">🐦 Twitter</option>
-                <option value="youtube" className="bg-gray-800 text-white">📺 YouTube</option>
-                <option value="reddit" className="bg-gray-800 text-white">Reddit</option>
-                <option value="spotify" className="bg-gray-800 text-white">🎵 Spotify</option>
-                <option value="apple" className="bg-gray-800 text-white">🍎 Apple Music</option>
+                <option value="twitter" className="bg-gray-800 text-white"><FontAwesomeIcon icon={faXTwitter} className="mr-2" />Twitter</option>
+                <option value="youtube" className="bg-gray-800 text-white"><FontAwesomeIcon icon={faYoutube} className="mr-2" />YouTube</option>
+                <option value="reddit" className="bg-gray-800 text-white"><FontAwesomeIcon icon={faRedditAlien} className="mr-2" />Reddit</option>
+                <option value="spotify" className="bg-gray-800 text-white"><FontAwesomeIcon icon={faSpotify} className="mr-2" />Spotify</option>
+                <option value="apple" className="bg-gray-800 text-white"><FontAwesomeIcon icon={faApple} className="mr-2" />Apple Music</option>
               </select>
               
               <button
@@ -175,11 +177,11 @@ function AllPools() {
           <div className="flex flex-wrap gap-2 mb-6">
             {[
               { value: 'all', label: 'All', icon: '🌟' },
-              { value: 'twitter', label: 'Twitter', icon: '🐦' },
-              { value: 'youtube', label: 'YouTube', icon: '📺' },
-              { value: 'reddit', label: 'Reddit', icon: '🔴' },
-              { value: 'spotify', label: 'Spotify', icon: '🎵' },
-              { value: 'apple', label: 'Apple Music', icon: '🍎' }
+              { value: 'twitter', label: 'Twitter', icon: <FontAwesomeIcon icon={faXTwitter} /> },
+              { value: 'youtube', label: 'YouTube', icon: <FontAwesomeIcon icon={faYoutube} /> },
+              { value: 'reddit', label: 'Reddit', icon: <FontAwesomeIcon icon={faRedditAlien} /> },
+              { value: 'spotify', label: 'Spotify', icon: <FontAwesomeIcon icon={faSpotify} /> },
+              { value: 'apple', label: 'Apple Music', icon: <><FontAwesomeIcon icon={faApple} /> Music</> }
             ].map((platform) => (
               <button
                 key={platform.value}

@@ -6,6 +6,8 @@ import fetch from 'node-fetch';
 import Pool from './models/Pool.js';
 import Bet from './models/Bet.js';
 import poolRoutes from './routes/poolRoutes.js';
+import userRoutes from './routes/userRoutes.js';
+import commentRoutes from './routes/commentRoutes.js';
 import { autoEndExpiredPools, refreshMetricsForEndingPools } from './controllers/poolController.js';
 
 const app = express();
@@ -35,6 +37,8 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost/socialbet', {
 
 // Routes
 app.use('/api', poolRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api', commentRoutes);
 
 // Helper function to encode credentials
 function encodeCredentials(clientId, clientSecret) {

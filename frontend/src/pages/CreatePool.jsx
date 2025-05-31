@@ -4,6 +4,8 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import TweetEmbed from '../components/TweetEmbed';
 import { createPool } from '../services/api';
 import { YOUTUBE_API_KEY, REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET, API_URL } from '../config/constants';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faXTwitter, faRedditAlien } from '@fortawesome/free-brands-svg-icons';
 
 function CreatePool() {
   const navigate = useNavigate();
@@ -201,7 +203,7 @@ function CreatePool() {
               if (response.ok) {
                 const data = await response.json();
                 currentValue = data.count || 0;
-                console.log(`🐦 Current Twitter ${metric}:`, currentValue);
+                console.log(`X-Twitter Current Twitter ${metric}:`, currentValue);
               } else {
                 console.log('Twitter API call failed, using 0 as current value');
                 currentValue = 0;
@@ -371,9 +373,9 @@ function CreatePool() {
         setTransactionStatus('Pool created successfully!');
       }
       
-      // Navigate to home after a short delay to show success message
+      // Navigate to all pools page after a short delay to show success message
       setTimeout(() => {
-        navigate('/');
+        navigate('/pools');
       }, 2000);
     } catch (error) {
       console.error('Error creating pool:', error);
@@ -475,20 +477,20 @@ function CreatePool() {
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900 p-4">
       <div className="max-w-7xl mx-auto">
         <h1 className="text-2xl font-bold text-white mb-4 text-center">Create New Pool</h1>
-        
-        {error && (
+      
+      {error && (
           <div className="bg-red-500/10 border border-red-500 text-red-500 px-3 py-2 rounded-lg mb-3 text-sm">
-            <p className="font-semibold">Error:</p>
-            <p>{error}</p>
-          </div>
-        )}
+          <p className="font-semibold">Error:</p>
+          <p>{error}</p>
+        </div>
+      )}
 
-        {transactionStatus && (
+      {transactionStatus && (
           <div className="bg-blue-500/10 border border-blue-500 text-blue-500 px-3 py-2 rounded-lg mb-3 text-sm">
-            <p className="font-semibold">Status:</p>
-            <p>{transactionStatus}</p>
-          </div>
-        )}
+          <p className="font-semibold">Status:</p>
+          <p>{transactionStatus}</p>
+        </div>
+      )}
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Left Column - Content Preview & Metrics */}
@@ -570,7 +572,7 @@ function CreatePool() {
             ) : (
               <div className="flex items-center justify-center h-64 border-2 border-dashed border-gray-600 rounded-lg">
                 <div className="text-center">
-                  <div className="text-4xl mb-2">📱</div>
+                  <div className="text-4xl mb-2"><FontAwesomeIcon icon={faRedditAlien} /></div>
                   <p className="text-white/60">Enter a content URL to see preview</p>
                   <p className="text-white/40 text-sm">Twitter, YouTube, Spotify, etc.</p>
                 </div>
@@ -587,10 +589,10 @@ function CreatePool() {
               <div className="grid grid-cols-1 gap-3">
                 <div>
                   <label className="block text-white mb-1 text-sm">Platform</label>
-                  <select
-                    value={platform}
-                    onChange={handleChange}
-                    name="platform"
+          <select
+            value={platform}
+            onChange={handleChange}
+            name="platform"
                     className="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 appearance-none cursor-pointer text-sm"
                     style={{
                       backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e")`,
@@ -598,73 +600,73 @@ function CreatePool() {
                       backgroundRepeat: 'no-repeat',
                       backgroundSize: '1.5em 1.5em',
                     }}
-                    required
-                  >
+            required
+          >
                     <option value="twitter" className="bg-gray-800 text-white">Twitter</option>
                     <option value="youtube" className="bg-gray-800 text-white">YouTube</option>
                     <option value="spotify" className="bg-gray-800 text-white">Spotify</option>
                     <option value="apple" className="bg-gray-800 text-white">Apple Music</option>
                     <option value="reddit" className="bg-gray-800 text-white">Reddit</option>
-                  </select>
-                </div>
+          </select>
+        </div>
 
                 <div>
                   <label className="block text-white mb-1 text-sm">Content URL</label>
-                  <input
-                    type="text"
-                    value={contentUrl}
-                    onChange={handleChange}
-                    name="contentUrl"
+          <input
+            type="text"
+            value={contentUrl}
+            onChange={handleChange}
+            name="contentUrl"
                     className="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 text-sm"
-                    placeholder={
-                      platform === 'twitter' ? 'Enter tweet URL' :
-                      platform === 'youtube' ? 'Enter YouTube video URL' :
-                      platform === 'spotify' ? 'Enter Spotify track URL' :
-                      platform === 'apple' ? 'Enter Apple Music track URL' :
-                      'Enter content URL'
-                    }
-                    required
-                  />
-                </div>
+            placeholder={
+              platform === 'twitter' ? 'Enter tweet URL' :
+              platform === 'youtube' ? 'Enter YouTube video URL' :
+              platform === 'spotify' ? 'Enter Spotify track URL' :
+              platform === 'apple' ? 'Enter Apple Music track URL' :
+              'Enter content URL'
+            }
+            required
+          />
+        </div>
               </div>
 
               {/* Title and Description */}
               <div className="grid grid-cols-1 gap-3">
                 <div>
                   <label className="block text-white mb-1 text-sm">Pool Title</label>
-                  <input
-                    type="text"
-                    value={title}
-                    onChange={handleChange}
-                    name="title"
+          <input
+            type="text"
+            value={title}
+            onChange={handleChange}
+            name="title"
                     className="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 text-sm"
-                    placeholder="Enter pool title"
-                    required
-                  />
-                </div>
+            placeholder="Enter pool title"
+            required
+          />
+        </div>
 
                 <div>
                   <label className="block text-white mb-1 text-sm">Description</label>
                   <input
                     type="text"
-                    value={description}
-                    onChange={handleChange}
-                    name="description"
+            value={description}
+            onChange={handleChange}
+            name="description"
                     className="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 text-sm"
-                    placeholder="Describe what users are betting on"
-                    required
-                  />
+            placeholder="Describe what users are betting on"
+            required
+          />
                 </div>
-              </div>
+        </div>
 
               {/* Metric and Target */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-white mb-1 text-sm">Metric</label>
-                  <select
-                    value={metric}
-                    onChange={handleChange}
-                    name="metric"
+          <select
+            value={metric}
+            onChange={handleChange}
+            name="metric"
                     className="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 appearance-none cursor-pointer text-sm"
                     style={{
                       backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e")`,
@@ -672,33 +674,33 @@ function CreatePool() {
                       backgroundRepeat: 'no-repeat',
                       backgroundSize: '1.5em 1.5em',
                     }}
-                    required
-                  >
-                    {getPlatformMetrics(platform).map(option => (
+            required
+          >
+            {getPlatformMetrics(platform).map(option => (
                       <option key={option.value} value={option.value} className="bg-gray-800 text-white">
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
 
                 <div>
                   <label className="block text-white mb-1 text-sm">Target</label>
-                  <input
-                    type="number"
-                    value={target}
-                    onChange={handleChange}
-                    name="target"
+          <input
+            type="number"
+            value={target}
+            onChange={handleChange}
+            name="target"
                     className="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 text-sm"
                     placeholder={`Target ${metric}`}
-                    min={minimumTarget}
-                    required
-                  />
-                  {parseInt(target) < minimumTarget && target && (
+            min={minimumTarget}
+            required
+          />
+          {parseInt(target) < minimumTarget && target && (
                     <div className="mt-2 p-2 bg-yellow-500/10 border border-yellow-500/20 rounded text-xs">
                       <p className="text-yellow-400">
-                        ⚠️ Target must be at least {minimumTarget.toLocaleString()} (current {metric} + 1)
-                      </p>
+              ⚠️ Target must be at least {minimumTarget.toLocaleString()} (current {metric} + 1)
+            </p>
                     </div>
                   )}
                 </div>
@@ -759,17 +761,17 @@ function CreatePool() {
                       required
                     />
                   </div>
-                )}
-              </div>
+          )}
+        </div>
 
               {/* Initial Bet */}
-              <div>
+            <div>
                 <label className="block text-white mb-1 text-sm">Initial Bet</label>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <select
-                    value={initialBetSide}
-                    onChange={handleChange}
-                    name="initialBetSide"
+              <select
+                value={initialBetSide}
+                onChange={handleChange}
+                name="initialBetSide"
                     className="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 appearance-none cursor-pointer text-sm"
                     style={{
                       backgroundImage: `url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e")`,
@@ -777,59 +779,59 @@ function CreatePool() {
                       backgroundRepeat: 'no-repeat',
                       backgroundSize: '1.5em 1.5em',
                     }}
-                    required
-                  >
+                required
+              >
                     <option value="favor" className="bg-gray-800 text-white">🚀 Moonshot</option>
                     <option value="against" className="bg-gray-800 text-white">💩 No Chance</option>
-                  </select>
+              </select>
                   
-                  <input
-                    type="number"
-                    value={initialBetAmount}
-                    onChange={handleChange}
-                    name="initialBetAmount"
+              <input
+                type="number"
+                value={initialBetAmount}
+                onChange={handleChange}
+                name="initialBetAmount"
                     className="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 text-sm"
                     placeholder="Amount (SOL)"
-                    min="0.01"
-                    step="0.01"
-                    required
-                  />
-                </div>
-                
+                min="0.01"
+                step="0.01"
+                required
+              />
+          </div>
+          
                 {/* Mini Initial Bet Preview */}
-                {initialBetAmount && parseFloat(initialBetAmount) > 0 && (
+          {initialBetAmount && parseFloat(initialBetAmount) > 0 && (
                   <div className="mt-2 p-2 bg-white/5 rounded border border-white/10 text-xs">
                     <div className="flex justify-between items-center">
                       <span className="text-white/60">{initialBetAmount} SOL on</span>
                       <span className="text-white font-semibold">
                         {initialBetSide === 'favor' ? '🚀 Moonshot' : '💩 No Chance'}
                       </span>
-                    </div>
-                  </div>
-                )}
               </div>
+            </div>
+          )}
+        </div>
 
               {/* Action Buttons */}
               <div className="flex justify-center space-x-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => navigate('/')}
+          <button
+            type="button"
+            onClick={() => navigate('/')}
                   className="px-4 py-2 rounded-lg text-white hover:bg-gray-700 transition-colors border border-gray-600 text-sm"
-                  disabled={isLoading}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
+            disabled={isLoading}
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
                   className={`bg-gradient-to-r from-cyan-500 to-green-500 text-white px-4 py-2 rounded-lg font-semibold text-sm ${
                     isLoading ? 'opacity-50 cursor-not-allowed' : 'hover:from-cyan-400 hover:to-green-400'
-                  } transition-colors`}
-                  disabled={isLoading}
-                >
-                  {isLoading ? 'Creating...' : 'Create Pool'}
-                </button>
-              </div>
-            </form>
+            } transition-colors`}
+            disabled={isLoading}
+          >
+            {isLoading ? 'Creating...' : 'Create Pool'}
+          </button>
+        </div>
+      </form>
           </div>
         </div>
       </div>

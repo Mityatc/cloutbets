@@ -15,6 +15,8 @@ import AllPools from './pages/AllPools';
 import CreatePool from './pages/CreatePool';
 import PoolDetails from './pages/PoolDetails';
 import Layout from './components/Layout';
+import Profile from './components/Profile';
+import Leaderboard from './components/Leaderboard';
 
 function App() {
     // Set to 'devnet' or 'mainnet-beta'
@@ -37,6 +39,8 @@ function App() {
                                 <Route path="/pools" element={<AllPools />} />
                                 <Route path="/create" element={<CreatePool />} />
                                 <Route path="/pool/:id" element={<PoolDetails />} />
+                                <Route path="/profile" element={<Profile />} />
+                                <Route path="/leaderboard" element={<Leaderboard />} />
                             </Routes>
                         </Layout>
                     </Router>

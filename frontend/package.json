@@ -12,6 +12,9 @@
   "dependencies": {
     "@cardinal/common": "^3.0.1",
     "@cardinal/token-manager": "^3.1.0",
+    "@fortawesome/free-brands-svg-icons": "^6.7.2",
+    "@fortawesome/free-solid-svg-icons": "^6.7.2",
+    "@fortawesome/react-fontawesome": "^0.2.2",
     "@particle-network/chains": "^1.8.3",
     "@project-serum/anchor": "^0.26.0",
     "@solana/spl-token": "^0.4.13",

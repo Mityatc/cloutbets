@@ -1,5 +1,6 @@
 import Pool from '../models/Pool.js';
 import Bet from '../models/Bet.js';
+import User from '../models/User.js';
 import { Connection, PublicKey, Transaction, SystemProgram, LAMPORTS_PER_SOL } from '@solana/web3.js';
 import { PROGRAM_ID, LOCAL_RPC_URL } from '../src/config/constants.js';
 import { mapPoolForFrontend } from '../utils/platformUtils.js';
@@ -566,6 +567,24 @@ const endPoolInternal = async (poolId, finalMetric) => {
     // Save without triggering validation that prevents past endTime
     await pool.save({ validateBeforeSave: false });
 
+    // Update user statistics for all participants
+    const allParticipants = [...new Set(allBets.map(bet => bet.user))];
+    console.log('Updating statistics for', allParticipants.length, 'participants');
+
+    for (const userWallet of allParticipants) {
+        try {
+            let userProfile = await User.findOne({ walletAddress: userWallet });
+            if (!userProfile) {
+                userProfile = new User({ walletAddress: userWallet });
+                await userProfile.save();
+            }
+            await userProfile.updateStats();
+        } catch (error) {
+            console.error(`Error updating statistics for user ${userWallet}:`, error);
+            // Continue with other users if one fails
+        }
+    }
+
     return { pool, winnerSide, finalMetric };
 };
 
@@ -720,6 +739,20 @@ export const placeBet = async (req, res) => {
 
         await Promise.all([bet.save(), pool.save()]);
 
+        // Update user statistics after successful bet placement
+        try {
+            let userProfile = await User.findOne({ walletAddress: user });
+            if (!userProfile) {
+                userProfile = new User({ walletAddress: user });
+                await userProfile.save();
+            }
+            // Update stats will be called automatically via the User model's updateStats method
+            await userProfile.updateStats();
+        } catch (error) {
+            console.error('Error updating user statistics:', error);
+            // Don't fail the bet placement if stats update fails
+        }
+
         res.status(201).json(bet);
     } catch (error) {
         console.error('Error placing bet:', error);
@@ -864,6 +897,24 @@ export const endPool = async (req, res) => {
         pool.endedAt = new Date();
 
         await pool.save({ validateBeforeSave: false });
+
+        // Update user statistics for all participants
+        const allParticipants = [...new Set(allBets.map(bet => bet.user))];
+        console.log('Updating statistics for', allParticipants.length, 'participants');
+
+        for (const userWallet of allParticipants) {
+            try {
+                let userProfile = await User.findOne({ walletAddress: userWallet });
+                if (!userProfile) {
+                    userProfile = new User({ walletAddress: userWallet });
+                    await userProfile.save();
+                }
+                await userProfile.updateStats();
+            } catch (error) {
+                console.error(`Error updating statistics for user ${userWallet}:`, error);
+                // Continue with other users if one fails
+            }
+        }
 
         res.json({
             success: true,

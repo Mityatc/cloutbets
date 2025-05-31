@@ -19,7 +19,7 @@ const poolSchema = new mongoose.Schema({
         type: String,
         required: [true, 'Metric type is required'],
         enum: {
-            values: ['likes', 'comments', 'views', 'upvotes'],
+            values: ['likes', 'comments', 'views', 'upvotes', 'plays'],
             message: '{VALUE} is not a valid metric type'
         }
     },

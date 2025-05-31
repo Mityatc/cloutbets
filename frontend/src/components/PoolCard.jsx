@@ -1,15 +1,19 @@
 import { useState, useEffect } from 'react';
 import { useWallet } from '@solana/wallet-adapter-react';
+import { useNavigate } from 'react-router-dom';
 import { LAMPORTS_PER_SOL } from '@solana/web3.js';
 import CountdownTimer from './CountdownTimer';
 import TweetEmbed from './TweetEmbed';
 import HeartButton from './HeartButton';
 import { LikeButton } from './LikeButton';
 import { placeBet, claimRewards } from '../services/api';
-import { YOUTUBE_API_KEY, REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET, API_URL } from '../config/constants';
+import { YOUTUBE_API_KEY, REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET } from '../config/constants';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 function PoolCard({ pool, onUpdate }) {
   const wallet = useWallet();
+  const navigate = useNavigate();
   const { publicKey } = wallet;
   const [selectedOption, setSelectedOption] = useState(null);
   const [betAmount, setBetAmount] = useState('');
@@ -18,6 +22,8 @@ function PoolCard({ pool, onUpdate }) {
   const [error, setError] = useState(null);
   const [videoMetrics, setVideoMetrics] = useState(null);
   const [redditMetrics, setRedditMetrics] = useState(null);
+  const [twitterMetrics, setTwitterMetrics] = useState(null);
+  const [heartCount, setHeartCount] = useState(0);
   const [claimableAmount, setClaimableAmount] = useState(0);
 
   const extractYouTubeVideoId = (url) => {
@@ -65,7 +71,7 @@ function PoolCard({ pool, onUpdate }) {
 
   const fetchRedditMetrics = async (postId) => {
     try {
-      const response = await fetch(`${API_URL}/reddit/post/${postId}`);
+      const response = await fetch(`${API_URL}/api/reddit/post/${postId}`);
       const data = await response.json();
       const post = data[0]?.data?.children[0]?.data;
       
@@ -164,10 +170,57 @@ function PoolCard({ pool, onUpdate }) {
     }
   };
 
+  const fetchTwitterMetrics = async (tweetUrl) => {
+    try {
+      // Extract tweet ID from URL
+      const tweetIdMatch = tweetUrl.match(/status\/(\d+)/);
+      if (!tweetIdMatch) {
+        console.log('No tweet ID found in URL:', tweetUrl);
+        return null;
+      }
+      
+      const tweetId = tweetIdMatch[1];
+      const apiEndpoint = `${API_URL}/api/twitter/${tweetId}/likes`;
+      console.log('Fetching Twitter metrics from:', apiEndpoint);
+      
+      const response = await fetch(apiEndpoint);
+      console.log('Twitter API response status:', response.status);
+      
+      if (response.ok) {
+        const data = await response.json();
+        console.log('Twitter API response data:', data);
+        return {
+          likes: data.count || 0  // Backend returns count field
+        };
+      } else {
+        console.error('Twitter API error:', response.status, await response.text());
+      }
+      return null;
+    } catch (error) {
+      console.error('Error fetching Twitter metrics:', error);
+      return null;
+    }
+  };
+
+  const fetchHeartCount = async (poolId) => {
+    try {
+      const response = await fetch(`${API_URL}/api/pools/${poolId}/hearts`);
+      if (response.ok) {
+        const data = await response.json();
+        return data.heartCount || 0;
+      }
+      return 0;
+    } catch (error) {
+      console.error('Error fetching heart count:', error);
+      return 0;
+    }
+  };
+
   useEffect(() => {
     const checkPoolStatus = () => {
       const now = Date.now();
-      setIsPoolEnded(now >= pool.endTime);
+      const poolEndTime = new Date(pool.endTime).getTime();
+      setIsPoolEnded(now >= poolEndTime);
     };
     
     checkPoolStatus();
@@ -175,25 +228,50 @@ function PoolCard({ pool, onUpdate }) {
     return () => clearInterval(interval);
   }, [pool.endTime]);
 
+  // Also check pool status from database if available
+  useEffect(() => {
+    if (pool.status === 'ended') {
+      setIsPoolEnded(true);
+    }
+  }, [pool.status]);
+
   useEffect(() => {
     const loadMetrics = async () => {
-      if (pool?.platform === 'youtube' && pool?.contentUrl) {
+      if (!pool.contentUrl) return;
+      
+      setIsLoading(true);
+      try {
+        if (pool.platform === 'youtube') {
         const videoId = extractYouTubeVideoId(pool.contentUrl);
         if (videoId) {
           const metrics = await fetchYouTubeMetrics(videoId);
           setVideoMetrics(metrics);
         }
-      } else if (pool?.platform === 'reddit' && pool?.contentUrl) {
+        } else if (pool.platform === 'reddit') {
         const postId = extractRedditPostId(pool.contentUrl);
         if (postId) {
           const metrics = await fetchRedditMetrics(postId);
           setRedditMetrics(metrics);
         }
+        } else if (pool.platform === 'twitter') {
+          const metrics = await fetchTwitterMetrics(pool.contentUrl);
+          setTwitterMetrics(metrics);
+        } else if (pool.platform === 'spotify' || pool.platform === 'apple') {
+          const hearts = await fetchHeartCount(pool._id || pool.id);
+          setHeartCount(hearts);
+        }
+      } catch (error) {
+        console.error('Error loading metrics:', error);
       }
+      setIsLoading(false);
     };
 
     loadMetrics();
-  }, [pool]);
+    
+    // Refresh metrics every 30 seconds
+    const interval = setInterval(loadMetrics, 30000);
+    return () => clearInterval(interval);
+  }, [pool.contentUrl, pool.platform, pool._id, pool.id]);
 
   useEffect(() => {
     const calculateClaimableAmount = async () => {
@@ -217,7 +295,12 @@ function PoolCard({ pool, onUpdate }) {
       return;
     }
 
-    if (!selectedOption || !betAmount || isPoolEnded) {
+    if (isPoolEnded) {
+      setError('This pool has ended. You can no longer place bets.');
+      return;
+    }
+
+    if (!selectedOption || !betAmount) {
       setError('Please select a bet option and enter an amount');
       return;
     }
@@ -554,7 +637,7 @@ function PoolCard({ pool, onUpdate }) {
         if (!videoId) {
           return (
             <div className="p-4 bg-white/5 rounded-lg text-center">
-              <p className="text-white/60">Invalid YouTube URL</p>
+              <p className="text-red-400">Invalid YouTube URL</p>
             </div>
           );
         }
@@ -577,7 +660,7 @@ function PoolCard({ pool, onUpdate }) {
         if (!spotifyTrackId) {
           return (
             <div className="p-4 bg-white/5 rounded-lg text-center">
-              <p className="text-white/60">Invalid Spotify URL</p>
+              <p className="text-red-400">Invalid Spotify URL</p>
             </div>
           );
         }
@@ -594,12 +677,11 @@ function PoolCard({ pool, onUpdate }) {
         );
 
       case 'apple':
-      case 'applemusic':
         const appleTrackId = extractAppleMusicTrackId(pool.contentUrl);
         if (!appleTrackId) {
           return (
             <div className="p-4 bg-white/5 rounded-lg text-center">
-              <p className="text-white/60">Invalid Apple Music URL</p>
+              <p className="text-red-400">Invalid Apple Music URL</p>
             </div>
           );
         }
@@ -621,7 +703,7 @@ function PoolCard({ pool, onUpdate }) {
         if (!postId) {
           return (
             <div className="p-4 bg-white/5 rounded-lg text-center">
-              <p className="text-white/60">Invalid Reddit URL</p>
+              <p className="text-red-400">Invalid Reddit URL</p>
             </div>
           );
         }
@@ -635,154 +717,296 @@ function PoolCard({ pool, onUpdate }) {
       default:
         return (
           <div className="p-4 bg-white/5 rounded-lg text-center">
-            <p className="text-white/60">Unsupported platform: {pool.platform}</p>
+            <p className="text-red-400">Unsupported platform: {pool.platform}</p>
           </div>
         );
     }
   };
 
   return (
-    <div className="bg-dark-lighter/30 rounded-lg p-6 backdrop-blur-sm border border-white/10">
+    <div className="bg-dark-lighter/30 rounded-lg p-3 backdrop-blur-sm border border-white/10">
       {error && (
-        <div className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg">
-          <p className="text-red-400 text-sm">{error}</p>
+        <div className="mb-2 p-2 bg-red-500/10 border border-red-500/20 rounded text-xs">
+          <p className="text-red-400">{error}</p>
         </div>
       )}
 
-      {/* Content Embed */}
-      <div className="mb-6">
+      {/* Content Embed - Smaller */}
+      <div className="mb-3">
         {renderContent()}
       </div>
 
       {/* Heart Button for Music Platforms */}
-      {(pool.platform === 'spotify' || pool.platform === 'apple' || pool.platform === 'applemusic') && !isPoolEnded && (
-        <div className="mb-6">
-          {console.log('PoolCard rendering HeartButton for pool:', {
-            poolId: pool._id || pool.id,
-            poolKeys: Object.keys(pool),
-            platform: pool.platform,
-            pool: pool
-          })}
+      {(pool.platform === 'spotify' || pool.platform === 'apple') && !isPoolEnded && (
+        <div className="mb-2">
           <HeartButton 
             poolId={pool._id || pool.id}
             userWallet={publicKey?.toString()}
             platform={pool.platform}
             disabled={isLoading}
             onHeartUpdate={(heartCount) => {
-              console.log('Heart count updated:', heartCount);
-              // Optionally trigger pool refresh
               if (onUpdate) onUpdate();
             }}
           />
         </div>
       )}
 
-      <div className="mb-6">
-        <h3 className="text-xl font-semibold text-white mb-2">{pool.title || 'Untitled Pool'}</h3>
-        <p className="text-white/60">{pool.description || 'No description provided'}</p>
+      {/* Title and Description - More Compact */}
+      <div className="mb-3">
+        <button
+          onClick={() => navigate(`/pool/${pool._id || pool.id}`)}
+          className="text-left w-full hover:bg-white/5 rounded p-1 -m-1 transition-colors group"
+        >
+          <h3 className="text-sm font-semibold text-white mb-1 group-hover:text-cyan-400 transition-colors line-clamp-1">
+            {pool.title || 'Untitled Pool'}
+          </h3>
+          <p className="text-white/60 text-xs line-clamp-1">{pool.description || 'No description provided'}</p>
+        </button>
       </div>
 
-      <div className="mb-6 p-4 bg-white/5 rounded-lg">
-        <h4 className="text-lg font-medium text-white mb-2">🎯 Target</h4>
-        <p className="text-white/80">
-          Will this {pool.platform === 'twitter' ? 'tweet' : 
-                   pool.platform === 'youtube' ? 'video' : 
-                   pool.platform === 'spotify' || pool.platform === 'applemusic' ? 'track' :
-                   'post'} reach {(pool.targetValue || pool.target)?.toLocaleString()} {pool.metric}?
-        </p>
-      </div>
-
-      {/* Current Bet Amounts */}
-      <div className="mb-6 p-4 bg-white/5 rounded-lg">
-        <h4 className="text-lg font-medium text-white mb-3">💰 Current Pool</h4>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="text-center">
-            <p className="text-white/60 text-sm">🚀 Moonshot</p>
-            <p className="text-white font-semibold">{((pool.favorAmount || 0) / LAMPORTS_PER_SOL).toFixed(4)} SOL</p>
+      {/* Combined Target + Pool Info + Current Metrics */}
+      <div className="mb-3 p-2 bg-white/5 rounded">
+        <div className="flex justify-between items-center mb-2">
+          <div className="flex-1">
+            <p className="text-white/60 text-xs">🎯 Target: {(pool.targetValue || pool.target || 0).toLocaleString()} {pool.metricType || pool.metric || 'metric'}</p>
+            {/* Current Metrics Display */}
+            <div className="mt-1">
+              {/* Twitter Metrics */}
+              {pool.platform === 'twitter' && (
+                <div>
+                  <p className="text-cyan-400 text-xs font-medium">
+                    📊 Current: {twitterMetrics?.likes ? `${twitterMetrics.likes.toLocaleString()} likes` : 'Loading Twitter likes...'}
+                  </p>
+                  {twitterMetrics?.likes && (
+                    <div className="mt-1">
+                      <div className="flex justify-between text-xs text-white/60">
+                        <span>{((twitterMetrics.likes / (pool.targetValue || pool.target || 1)) * 100).toFixed(1)}% to goal</span>
+                      </div>
+                      <div className="w-full bg-white/10 rounded-full h-1 mt-1">
+                        <div 
+                          className="bg-gradient-to-r from-cyan-400 to-purple-400 h-1 rounded-full transition-all duration-300"
+                          style={{ width: `${Math.min(100, (twitterMetrics.likes / (pool.targetValue || pool.target || 1)) * 100)}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              
+              {/* YouTube Comprehensive Metrics */}
+              {pool.platform === 'youtube' && (
+                <div>
+                  <p className="text-cyan-400 text-xs font-medium">
+                    📊 Current: {videoMetrics ? `${videoMetrics.views?.toLocaleString() || 0} views, ${videoMetrics.likes?.toLocaleString() || 0} likes, ${videoMetrics.comments?.toLocaleString() || 0} comments` : 'Loading YouTube metrics...'}
+                  </p>
+                  {videoMetrics && (
+                    <div className="mt-2">
+                      {/* YouTube Stats Grid - Same as Reddit */}
+                      <div className="grid grid-cols-3 gap-2">
+                        <div className="p-2 bg-white/5 rounded text-center">
+                          <p className="text-white/60 text-xs">Views</p>
+                          <p className="text-white font-semibold text-xs">{videoMetrics.views?.toLocaleString() || 0}</p>
+                        </div>
+                        <div className="p-2 bg-white/5 rounded text-center">
+                          <p className="text-white/60 text-xs">Likes</p>
+                          <p className="text-white font-semibold text-xs">{videoMetrics.likes?.toLocaleString() || 0}</p>
+                        </div>
+                        <div className="p-2 bg-white/5 rounded text-center">
+                          <p className="text-white/60 text-xs">Comments</p>
+                          <p className="text-white font-semibold text-xs">{videoMetrics.comments?.toLocaleString() || 0}</p>
+                        </div>
+                      </div>
+                      {/* Progress bar based on main metric (usually views) */}
+                      <div className="mt-2">
+                        <div className="flex justify-between text-xs text-white/60">
+                          <span>{((videoMetrics.views / (pool.targetValue || pool.target || 1)) * 100).toFixed(1)}% to goal</span>
+                        </div>
+                        <div className="w-full bg-white/10 rounded-full h-1 mt-1">
+                          <div 
+                            className="bg-gradient-to-r from-cyan-400 to-purple-400 h-1 rounded-full transition-all duration-300"
+                            style={{ width: `${Math.min(100, (videoMetrics.views / (pool.targetValue || pool.target || 1)) * 100)}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              
+              {/* Reddit Metrics */}
+              {pool.platform === 'reddit' && (
+                <div>
+                  <p className="text-cyan-400 text-xs font-medium">
+                    📊 Current: {redditMetrics ? `${redditMetrics.score?.toLocaleString() || 0} upvotes, ${redditMetrics.num_comments?.toLocaleString() || 0} comments` : 'Loading Reddit metrics...'}
+                  </p>
+                  {redditMetrics && (
+                    <div className="mt-1">
+                      <div className="flex justify-between text-xs text-white/60">
+                        <span>{((redditMetrics.score / (pool.targetValue || pool.target || 1)) * 100).toFixed(1)}% to goal</span>
+                      </div>
+                      <div className="w-full bg-white/10 rounded-full h-1 mt-1">
+                        <div 
+                          className="bg-gradient-to-r from-cyan-400 to-purple-400 h-1 rounded-full transition-all duration-300"
+                          style={{ width: `${Math.min(100, (redditMetrics.score / (pool.targetValue || pool.target || 1)) * 100)}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              
+              {/* Music Platform Heart Metrics */}
+              {(pool.platform === 'spotify' || pool.platform === 'apple') && (
+                <div>
+                  <p className="text-cyan-400 text-xs font-medium">
+                    📊 Current: {heartCount > 0 ? `${heartCount.toLocaleString()} hearts` : 'Loading hearts...'}
+                  </p>
+                  {heartCount > 0 && (
+                    <div className="mt-1">
+                      <div className="flex justify-between text-xs text-white/60">
+                        <span>{((heartCount / (pool.targetValue || pool.target || 1)) * 100).toFixed(1)}% to goal</span>
+                      </div>
+                      <div className="w-full bg-white/10 rounded-full h-1 mt-1">
+                        <div 
+                          className="bg-gradient-to-r from-cyan-400 to-purple-400 h-1 rounded-full transition-all duration-300"
+                          style={{ width: `${Math.min(100, (heartCount / (pool.targetValue || pool.target || 1)) * 100)}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              
+              {/* Fallback for pool.currentMetric (only if no platform-specific metrics) */}
+              {pool.currentMetric !== null && pool.currentMetric !== undefined && 
+               !twitterMetrics && !videoMetrics && !redditMetrics && heartCount === 0 && (
+                <div>
+                  <p className="text-cyan-400 text-xs font-medium">
+                    📊 Current: {pool.currentMetric.toLocaleString()} {pool.metricType || pool.metric || 'metric'}
+                  </p>
+                  <div className="mt-1">
+                    <div className="flex justify-between text-xs text-white/60">
+                      <span>{((pool.currentMetric / (pool.targetValue || pool.target || 1)) * 100).toFixed(1)}% to goal</span>
+                    </div>
+                    <div className="w-full bg-white/10 rounded-full h-1 mt-1">
+                      <div 
+                        className="bg-gradient-to-r from-cyan-400 to-purple-400 h-1 rounded-full transition-all duration-300"
+                        style={{ width: `${Math.min(100, (pool.currentMetric / (pool.targetValue || pool.target || 1)) * 100)}%` }}
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
-          <div className="text-center">
-            <p className="text-white/60 text-sm">💩 No Chance</p>
-            <p className="text-white font-semibold">{((pool.againstAmount || 0) / LAMPORTS_PER_SOL).toFixed(4)} SOL</p>
-          </div>
+          <button
+            onClick={() => navigate(`/pool/${pool._id || pool.id}`)}
+            className="text-cyan-400 hover:text-cyan-300 transition-colors text-xs"
+          >
+            💬 Comments
+          </button>
         </div>
-        <div className="mt-2 text-center">
-          <p className="text-white/40 text-sm">Total: {(totalPoolAmount / LAMPORTS_PER_SOL).toFixed(4)} SOL</p>
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          <div className="text-center">
+            <span className="text-white/60">🚀 </span>
+            <span className="text-white font-medium">{((pool.favorAmount || 0) / LAMPORTS_PER_SOL).toFixed(3)} SOL</span>
+          </div>
+          <div className="text-center">
+            <span className="text-white/60">💩 </span>
+            <span className="text-white font-medium">{((pool.againstAmount || 0) / LAMPORTS_PER_SOL).toFixed(3)} SOL</span>
+          </div>
         </div>
       </div>
 
       {!isPoolEnded && (
         <>
-          <div className="mb-6">
-            <h4 className="text-lg font-medium text-white mb-3">Place Your Bet</h4>
-            <div className="grid grid-cols-2 gap-4">
+          {/* Compact Betting Interface */}
+          <div className="mb-2 p-2 bg-white/5 rounded">
+            <div className="grid grid-cols-2 gap-2 mb-2">
               <button
                 onClick={() => setSelectedOption('favor')}
                 disabled={isLoading}
-                className={`p-4 rounded-lg text-left transition-colors ${
+                className={`p-2 rounded text-xs transition-colors ${
                   selectedOption === 'favor'
                     ? 'bg-neon-green text-black'
                     : 'bg-white/5 hover:bg-white/10 text-white'
-                } disabled:opacity-50 disabled:cursor-not-allowed`}
+                } disabled:opacity-50`}
               >
-                <span className="text-xl mr-2">🚀</span>
-                <span className="font-medium">Moonshot</span>
+                🚀 Moonshot
               </button>
               <button
                 onClick={() => setSelectedOption('against')}
                 disabled={isLoading}
-                className={`p-4 rounded-lg text-left transition-colors ${
+                className={`p-2 rounded text-xs transition-colors ${
                   selectedOption === 'against'
                     ? 'bg-neon-green text-black'
                     : 'bg-white/5 hover:bg-white/10 text-white'
-                } disabled:opacity-50 disabled:cursor-not-allowed`}
+                } disabled:opacity-50`}
               >
-                <span className="text-xl mr-2">💩</span>
-                <span className="font-medium">No Chance</span>
+                💩 No Chance
               </button>
             </div>
-          </div>
-
-          <div className="mb-6">
-            <label className="block text-white mb-2">Bet Amount (SOL)</label>
+            <div className="flex gap-2">
             <input
               type="number"
               value={betAmount}
               onChange={(e) => setBetAmount(e.target.value)}
-              className="w-full p-3 rounded-lg bg-white/5 border border-white/10 text-white"
-              placeholder="Enter amount"
+                className="flex-1 p-1 rounded bg-white/5 border border-white/10 text-white text-xs"
+                placeholder="SOL"
               min="0.01"
               step="0.01"
               disabled={isLoading}
             />
-          </div>
-
           <button
             onClick={handleBet}
             disabled={!selectedOption || !betAmount || isLoading}
-            className="w-full bg-neon-green text-black px-6 py-3 rounded-lg font-semibold hover:bg-neon-green/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="bg-neon-green text-black px-3 py-1 rounded font-medium hover:bg-neon-green/90 transition-colors disabled:opacity-50 text-xs"
           >
-            {isLoading ? 'Placing Bet...' : 'Place Bet'}
+                {isLoading ? 'Betting...' : 'Bet'}
           </button>
+            </div>
+          </div>
         </>
       )}
 
+      {isPoolEnded && (
+        <div className="mb-2 p-2 bg-gray-500/10 border border-gray-500/20 rounded text-center">
+          <div className="text-2xl mb-1">⏰</div>
+          <p className="text-white text-xs font-medium">Pool Ended</p>
+          {pool.winner && (
+            <p className="text-white/80 text-xs mt-1">
+              Winner: {pool.winner === 'favor' ? '🚀 Moonshot' : '💩 No Chance'}
+            </p>
+          )}
+        </div>
+      )}
+
       {isPoolEnded && claimableAmount > 0 && (
-        <div className="mt-4 p-4 bg-green-500/10 border border-green-500 rounded-lg">
-          <p className="text-green-500 font-semibold">
-            You can claim: {claimableAmount / LAMPORTS_PER_SOL} SOL
+        <div className="mb-2 p-2 bg-green-500/10 border border-green-500 rounded">
+          <p className="text-green-500 font-medium text-xs mb-1">
+            Claim: {claimableAmount / LAMPORTS_PER_SOL} SOL
           </p>
           <button
             onClick={handleClaim}
-            className="mt-2 bg-green-500 text-white px-4 py-2 rounded-full hover:bg-green-600 transition-colors"
+            className="bg-green-500 text-white px-2 py-1 rounded hover:bg-green-600 transition-colors text-xs"
             disabled={isLoading}
           >
-            {isLoading ? 'Claiming...' : 'Claim Rewards'}
+            {isLoading ? 'Claiming...' : 'Claim'}
           </button>
         </div>
       )}
 
-      <div className="mt-6 text-center">
+      {/* Compact Timer + View Details */}
+      <div className="flex justify-between items-center">
+        <div className="text-xs">
         <CountdownTimer endTime={pool.endTime} onEnd={() => setIsPoolEnded(true)} />
+        </div>
+        <button
+          onClick={() => navigate(`/pool/${pool._id || pool.id}`)}
+          className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-400 hover:to-pink-400 text-white px-3 py-1 rounded font-medium transition-all duration-200 text-xs"
+        >
+          View Details
+        </button>
       </div>
     </div>
   );

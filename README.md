@@ -1,156 +1,139 @@
-# Social Bet Platform
+# 🎯 CloutBets - Social Media Prediction Platform
 
-A decentralized betting platform built on Solana that allows users to create and participate in prediction markets for social media content.
+A decentralized prediction market for social media content performance built on Solana blockchain.
 
-## Features
+## 🚀 Features
 
-- Create prediction pools for social media content (Twitter, YouTube, Reddit, Spotify, Apple Music)
-- Place bets on various metrics (likes, comments, views, upvotes)
-- Real-time metric tracking
-- Decentralized pool management
-- Automatic payouts for winners
+- **Multi-Platform Support**: Twitter, YouTube, Reddit, Spotify, Apple Music
+- **Real-Time Metrics**: Live data fetching from social platforms
+- **Blockchain Integration**: Solana wallet connection and transactions
+- **Comment System**: Community discussions on predictions
+- **Progress Tracking**: Visual progress bars and percentage indicators
+- **Heart System**: Special interactions for music platforms
 
-## Tech Stack
+## 🛠 Tech Stack
 
-- Frontend: React.js with Vite
-- Backend: Node.js with Express
-- Smart Contracts: Rust with Anchor Framework
-- Blockchain: Solana
-- Database: MongoDB
+**Frontend:**
 
-## Project Structure
+- React 18 + Vite
+- Tailwind CSS
+- Solana Web3.js
+- React Router
 
-```
-├── frontend/               # React frontend application
-├── backend/               # Node.js backend server
-└── smart-contracts/      # Solana smart contracts
-    └── social_bet/       # Main program
-```
+**Backend:**
 
-## Setup Instructions
+- Node.js + Express
+- MongoDB Atlas
+- Real-time API integrations
+- Web scraping for metrics
 
-### Prerequisites
+## 🌐 Live Demo
 
-- Node.js (v16 or higher)
-- Rust and Cargo
-- MongoDB
-- Solana CLI tools
-- Anchor Framework
-- A Solana wallet (e.g., Phantom)
+- **Frontend**: https://your-app.vercel.app
+- **Backend**: https://your-backend-app.onrender.com
 
-### Environment Variables
+## 🚀 Deployment
 
-#### Frontend (.env)
+### Backend (Render)
 
-```env
-# API Configuration
-VITE_API_URL=http://localhost:3001/api
+1. Fork this repository
+2. Create account on [Render.com](https://render.com)
+3. Connect GitHub and deploy backend folder
+4. Set environment variables in Render dashboard
 
-# YouTube API
-VITE_YOUTUBE_API_KEY=your_youtube_api_key
+### Frontend (Vercel)
 
-# Reddit API
-VITE_REDDIT_CLIENT_ID=your_reddit_client_id
-VITE_REDDIT_CLIENT_SECRET=your_reddit_client_secret
+1. Create account on [Vercel.com](https://vercel.com)
+2. Import frontend folder from GitHub
+3. Set production environment variables
+4. Deploy automatically
 
-# Solana Configuration
-VITE_SOLANA_RPC_URL=https://api.devnet.solana.com
-VITE_PROGRAM_ID=your_program_id
-VITE_LOCAL_RPC_URL=your_solana-test-validator_url
-```
+## 📱 Local Development
 
-#### Backend (.env)
-
-```env
-# Server Configuration
-PORT=3001
-FRONTEND_URL=http://localhost:3000
-NODE_ENV=development
-
-# MongoDB Configuration
-MONGODB_URI=mongodb://localhost:27017/social_bet
-
-# Reddit API Configuration
-REDDIT_CLIENT_ID=your_reddit_client_id
-REDDIT_CLIENT_SECRET=your_reddit_client_secret
-
-# Solana Configuration
-SOLANA_RPC_URL=https://api.devnet.solana.com
-PROGRAM_ID=your_program_id
-VITE_LOCAL_RPC_URL=your_solana-test-validator_url
-```
-
-### Installation
-
-1. Clone the repository:
-
-```bash
-git clone https://github.com/hash88o/cloutbet
-cd social-bet
-```
-
-2. Install frontend dependencies:
-
-```bash
-cd frontend
-npm install
-```
-
-3. Install backend dependencies:
-
-```bash
-cd ../backend
-npm install
-```
-
-4. Set up environment variables:
-   - Copy `.env.example` to `.env` in both frontend and backend directories
-   - Update the values with your own API keys and configuration
-
-### Running the Application
-
-1. Start the backend server:
+### Backend Setup
 
 ```bash
 cd backend
-npm start
-```
-
-2. Start the frontend development server:
-
-```bash
-cd frontend
+npm install
 npm run dev
 ```
 
-3. Build and deploy the smart contracts:
+### Frontend Setup
 
 ```bash
-cd smart-contracts/social_bet
-anchor build
-anchor deploy
+cd frontend
+npm install
+npm run dev
 ```
 
-## Contributing
+## 🔧 Environment Variables
+
+### Backend (.env)
+
+```
+MONGODB_URI=your_mongodb_atlas_uri
+PORT=3001
+YOUTUBE_API_KEY=your_youtube_api_key
+REDDIT_CLIENT_ID=your_reddit_client_id
+REDDIT_CLIENT_SECRET=your_reddit_client_secret
+```
+
+### Frontend (.env.production)
+
+```
+VITE_API_URL=https://your-backend-app.onrender.com
+```
+
+## 📊 Supported Platforms
+
+- **Twitter**: Real-time likes via syndication API
+- **YouTube**: Views, likes, comments via YouTube Data API
+- **Reddit**: Upvotes, comments via Reddit API
+- **Spotify/Apple Music**: Heart-based engagement system
+
+## 🎮 How to Use
+
+1. **Connect Wallet**: Use Solana wallet (Phantom, Solflare)
+2. **Create Pool**: Submit social media URL with prediction target
+3. **Place Bets**: Choose "Moonshot" 🚀 or "No Chance" 💩
+4. **Track Progress**: Monitor real-time metrics and progress
+5. **Claim Rewards**: Collect winnings when pools end
+
+## 🏆 Features
+
+- **Compact Design**: Optimized for mobile and desktop
+- **Real-Time Updates**: 30-second refresh intervals
+- **Visual Progress**: Animated progress bars
+- **Community Engagement**: Comment and discussion system
+- **Multi-Platform**: Support for all major social platforms
+
+## 📈 Metrics Display
+
+Each platform shows comprehensive metrics:
+
+- **Twitter**: Live like counts with progress tracking
+- **YouTube**: Views, likes, comments in organized boxes
+- **Reddit**: Upvotes, comments, subreddit display
+- **Music**: Heart counts and community engagement
+
+## 🔐 Security
+
+- Wallet-based authentication
+- Secure API endpoints
+- Input validation and sanitization
+- Rate limiting protection
+
+## 🤝 Contributing
 
 1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+2. Create feature branch
+3. Make changes
+4. Submit pull request
 
-## License
+## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+MIT License - See LICENSE file for details
 
-## Security
+---
 
-- Never commit `.env` files to version control
-- Keep your API keys and secrets secure
-- Use environment variables for all sensitive configuration
-- Regularly update dependencies to patch security vulnerabilities
-- Follow Solana security best practices for wallet management
-
-## Support
-
-For support, please open an issue in the GitHub repository or contact the maintainers.
+Built with ❤️ for the Solana ecosystem

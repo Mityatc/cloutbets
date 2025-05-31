@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getPoolById } from '../services/api';
 import TweetEmbed from '../components/TweetEmbed';
+import CommentSection from '../components/CommentSection';
 
 function PoolDetails() {
   const { id } = useParams();
@@ -97,7 +98,6 @@ function PoolDetails() {
         );
 
       case 'apple':
-      case 'applemusic':
         const appleTrackId = extractAppleMusicTrackId(pool.contentUrl);
         return (
           <iframe
@@ -120,15 +120,15 @@ function PoolDetails() {
               <div className="mt-4 grid grid-cols-3 gap-4">
                 <div className="p-3 bg-white/5 rounded-lg text-center">
                   <p className="text-white/60 text-sm">Score</p>
-                  <p className="text-white font-semibold">{redditMetrics.score.toLocaleString()}</p>
+                  <p className="text-white font-semibold">{(redditMetrics?.score || 0).toLocaleString()}</p>
                 </div>
                 <div className="p-3 bg-white/5 rounded-lg text-center">
                   <p className="text-white/60 text-sm">Comments</p>
-                  <p className="text-white font-semibold">{redditMetrics.num_comments.toLocaleString()}</p>
+                  <p className="text-white font-semibold">{(redditMetrics?.num_comments || 0).toLocaleString()}</p>
                 </div>
                 <div className="p-3 bg-white/5 rounded-lg text-center">
                   <p className="text-white/60 text-sm">Subreddit</p>
-                  <p className="text-white font-semibold">r/{redditMetrics.subreddit}</p>
+                  <p className="text-white font-semibold">r/{redditMetrics?.subreddit || 'unknown'}</p>
                 </div>
               </div>
             )}
@@ -143,15 +143,28 @@ function PoolDetails() {
   if (isLoading) {
     return (
       <div className="container mx-auto px-4 py-8">
-        <p className="text-white/60">Loading...</p>
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-400 mx-auto mb-4"></div>
+            <p className="text-white/60">Loading pool details...</p>
+          </div>
+        </div>
       </div>
     );
   }
 
-  if (error) {
+  if (error || !pool) {
     return (
       <div className="container mx-auto px-4 py-8">
-        <p className="text-red-400">{error}</p>
+        <div className="text-center">
+          <p className="text-red-400 mb-4">{error || 'Pool not found'}</p>
+          <button
+            onClick={() => navigate('/pools')}
+            className="text-cyan-400 hover:text-cyan-300"
+          >
+            ← Back to Pools
+          </button>
+        </div>
       </div>
     );
   }
@@ -161,13 +174,13 @@ function PoolDetails() {
       <div className="max-w-4xl mx-auto">
         <div className="mb-8">
           <button
-            onClick={() => navigate('/')}
-            className="text-white/60 hover:text-white mb-4 flex items-center"
+            onClick={() => navigate('/pools')}
+            className="text-white/60 hover:text-white mb-4 flex items-center transition-colors"
           >
             ← Back to Pools
           </button>
-          <h1 className="text-3xl font-bold text-white mb-2">{pool.title}</h1>
-          <p className="text-white/60">{pool.description}</p>
+          <h1 className="text-3xl font-bold text-white mb-2">{pool?.title || 'Untitled Pool'}</h1>
+          <p className="text-white/60">{pool?.description || 'No description provided'}</p>
         </div>
 
         <div className="mb-8">
@@ -180,19 +193,23 @@ function PoolDetails() {
             <div className="space-y-4">
               <div>
                 <p className="text-white/60">Platform</p>
-                <p className="text-white capitalize">{pool.platform}</p>
+                <p className="text-white capitalize">{pool?.platform || 'Unknown'}</p>
               </div>
               <div>
                 <p className="text-white/60">Target</p>
                 <p className="text-white">
-                  {pool.target.toLocaleString()} {pool.metric}
+                  {(pool?.targetValue || pool?.target || 0).toLocaleString()} {pool?.metricType || pool?.metric || 'metric'}
                 </p>
               </div>
               <div>
                 <p className="text-white/60">End Time</p>
                 <p className="text-white">
-                  {new Date(pool.endTime).toLocaleString()}
+                  {pool?.endTime ? new Date(pool.endTime).toLocaleString() : 'Not set'}
                 </p>
+              </div>
+              <div>
+                <p className="text-white/60">Status</p>
+                <p className="text-white capitalize">{pool?.status || 'Active'}</p>
               </div>
             </div>
           </div>
@@ -201,18 +218,24 @@ function PoolDetails() {
             <h3 className="text-xl font-semibold text-white mb-4">Current Bets</h3>
             <div className="space-y-4">
               <div>
-                <p className="text-white/60">Moonshot Pool</p>
-                <p className="text-white">{pool.favorAmount.toFixed(2)} SOL</p>
+                <p className="text-white/60">🚀 Moonshot Pool</p>
+                <p className="text-white">{((pool?.favorAmount || 0) / 1000000000).toFixed(4)} SOL</p>
               </div>
               <div>
-                <p className="text-white/60">No Chance Pool</p>
-                <p className="text-white">{pool.againstAmount.toFixed(2)} SOL</p>
+                <p className="text-white/60">💩 No Chance Pool</p>
+                <p className="text-white">{((pool?.againstAmount || 0) / 1000000000).toFixed(4)} SOL</p>
+              </div>
+              <div>
+                <p className="text-white/60">Total Pool</p>
+                <p className="text-white font-semibold">
+                  {(((pool?.favorAmount || 0) + (pool?.againstAmount || 0)) / 1000000000).toFixed(4)} SOL
+                </p>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="p-6 bg-white/5 rounded-lg">
+        <div className="p-6 bg-white/5 rounded-lg mb-8">
           <h3 className="text-xl font-semibold text-white mb-4">Place Your Bet</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <button className="p-4 bg-neon-green text-black rounded-lg font-semibold hover:bg-neon-green/90 transition-colors">
@@ -223,6 +246,9 @@ function PoolDetails() {
             </button>
           </div>
         </div>
+
+        {/* Comment Section */}
+        <CommentSection poolId={id} />
       </div>
     </div>
   );

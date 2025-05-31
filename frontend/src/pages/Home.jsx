@@ -20,6 +20,8 @@ import millionaireImage from '../../Assets/WhatsApp_Image_2025-05-30_at_5.59.18_
 import leftPillImage from '../../Assets/WhatsApp Image 2025-05-30 at 5.59.16 PM.jpeg';
 import rightPillImage from '../../Assets/WhatsApp Image 2025-05-30 at 5.59.17 PM (1).jpeg';
 import finalImage from '../../Assets/WhatsApp Image 2025-05-30 at 6.50.00 PM.jpeg';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faXTwitter } from '@fortawesome/free-brands-svg-icons';
 
 const Home = () => {
   const [typewriterText, setTypewriterText] = useState('');
@@ -785,7 +787,7 @@ const Home = () => {
                   rel="noopener noreferrer"
                   className="flex items-center text-gray-300 hover:text-cyan-400 transition-colors font-semibold"
                 >
-                  <span className="mr-3 text-xl">🐦</span>
+                  <span className="mr-3 text-xl"><FontAwesomeIcon icon={faXTwitter} /></span>
                   Twitter: hash02x
                 </a>
                 <a 
