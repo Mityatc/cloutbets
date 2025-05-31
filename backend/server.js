@@ -9,20 +9,34 @@ import poolRoutes from './routes/poolRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
 import { autoEndExpiredPools, refreshMetricsForEndingPools } from './controllers/poolController.js';
+import dotenv from 'dotenv';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 
 // Middleware
-app.use(cors());
+app.use(cors({
+    origin: [
+        'http://localhost:5173',
+        'http://localhost:5174',
+        'https://cloutbets.vercel.app',
+        'https://cloutbets-*.vercel.app', // Allow Vercel preview URLs
+        /^https:\/\/cloutbets.*\.vercel\.app$/ // Regex pattern for all Vercel deployments
+    ],
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    optionsSuccessStatus: 200 // Some legacy browsers (IE11, various SmartTVs) choke on 204
+}));
 
 // Body parser middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Request logging middleware
+// Add request logging middleware for debugging
 app.use((req, res, next) => {
-    console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
+    console.log(`[${new Date().toISOString()}] ${req.method} ${req.path}`);
+    console.log('Origin:', req.headers.origin);
     console.log('Request body:', req.body);
     next();
 });
