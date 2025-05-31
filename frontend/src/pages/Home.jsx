@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import heroImage from '../../Assets/WhatsApp Image 2025-05-30 at 6.50.08 PM.jpeg';
@@ -26,6 +26,8 @@ import { faXTwitter } from '@fortawesome/free-brands-svg-icons';
 const Home = () => {
   const [typewriterText, setTypewriterText] = useState('');
   const fullText = 'READY TO BE THE NEXT MILLIONAIRE ?';
+  const navigate = useNavigate();
+  const { connected } = useWallet();
   
   useState(() => {
     let index = 0;
@@ -123,6 +125,11 @@ const Home = () => {
     };
   }, []);
 
+  // Handle CTA button clicks
+  const handleCtaClick = () => {
+    navigate('/pools');
+  };
+
   return (
     <div className="min-h-screen section-transition">
       {/* Hero Section - Responsive */}
@@ -144,13 +151,19 @@ const Home = () => {
             Dive into the ultimate crypto-powered betting experience. Place your bets, win big, and dominate the leaderboard in this high-stakes world of CloutBet.
             </p>
             
-            {/* Game-style buttons - Now responsive */}
+            {/* Game-style buttons - Now responsive and functional */}
             <div className="flex flex-col space-y-3 sm:space-y-4 mb-6 lg:mb-8 w-full">
-              <button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-6 sm:px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg w-full sm:w-auto">
+              <button 
+                onClick={handleCtaClick}
+                className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-6 sm:px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg w-full sm:w-auto"
+              >
                 BET NOW
               </button>
-              <button className="border-2 border-white hover:bg-white hover:text-black text-white px-6 sm:px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105 w-full sm:w-auto">
-                LEARN MORE
+              <button 
+                onClick={handleCtaClick}
+                className="border-2 border-white hover:bg-white hover:text-black text-white px-6 sm:px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105 w-full sm:w-auto"
+              >
+                JOIN THE GAME
               </button>
             </div>
             
@@ -235,7 +248,10 @@ const Home = () => {
               </div>
             </div>
             
-            <button className="bg-gradient-to-r from-cyan-500 to-green-500 hover:from-cyan-400 hover:to-green-400 text-white px-6 sm:px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg w-full sm:w-auto">
+            <button 
+              onClick={handleCtaClick}
+              className="bg-gradient-to-r from-cyan-500 to-green-500 hover:from-cyan-400 hover:to-green-400 text-white px-6 sm:px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg w-full sm:w-auto"
+            >
               START PLAYING
             </button>
           </div>
@@ -259,10 +275,16 @@ const Home = () => {
             
             {/* Action buttons */}
             <div className="flex flex-col space-y-4 mb-8">
-              <button className="bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 text-white px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg">
+              <button 
+                onClick={handleCtaClick}
+                className="bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-700 hover:to-orange-700 text-white px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105 shadow-lg"
+              >
                 BET ON THE HYPE
               </button>
-              <button className="border-2 border-red-500 hover:bg-red-500 hover:text-white text-red-500 px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105">
+              <button 
+                onClick={handleCtaClick}
+                className="border-2 border-red-500 hover:bg-red-500 hover:text-white text-red-500 px-8 py-3 rounded-lg font-semibold transition-all transform hover:scale-105"
+              >
                 JOIN THE GAME
               </button>
             </div>
@@ -480,10 +502,16 @@ const Home = () => {
               Join the elite circle of trend predictors. Place strategic bets, analyze patterns, and turn viral moments into profit streams.
             </p>
             <div className="flex space-x-4">
-              <button className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white px-6 py-3 rounded-lg font-bold transition-all transform hover:scale-105">
+              <button 
+                onClick={handleCtaClick}
+                className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white px-6 py-3 rounded-lg font-bold transition-all transform hover:scale-105"
+              >
                 START TRADING
               </button>
-              <button className="border-2 border-blue-500 text-blue-400 hover:bg-blue-500 hover:text-white px-6 py-3 rounded-lg font-bold transition-all">
+              <button 
+                onClick={handleCtaClick}
+                className="border-2 border-blue-500 text-blue-400 hover:bg-blue-500 hover:text-white px-6 py-3 rounded-lg font-bold transition-all"
+              >
                 LEARN MORE
               </button>
             </div>
@@ -572,7 +600,10 @@ const Home = () => {
         
         {/* Bottom action area */}
         <div className="mt-6 text-center">
-          <button className="relative bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white px-10 py-3 rounded-full font-black text-lg uppercase tracking-wide transition-all transform hover:scale-110 shadow-lg overflow-hidden">
+          <button 
+            onClick={handleCtaClick}
+            className="relative bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white px-10 py-3 rounded-full font-black text-lg uppercase tracking-wide transition-all transform hover:scale-110 shadow-lg overflow-hidden"
+          >
             <span className="relative z-10">ASCEND TO WEALTH</span>
             <div className="absolute inset-0 bg-gradient-to-r from-white to-transparent opacity-20 transform -skew-x-12 -translate-x-full hover:translate-x-full transition-transform duration-700"></div>
           </button>
@@ -740,7 +771,10 @@ const Home = () => {
               ▶ ENTER THE MATRIX OF WEALTH ◀
             </p>
             
-            <button className="relative bg-gradient-to-r from-green-500 to-cyan-500 hover:from-green-400 hover:to-cyan-400 text-black px-16 py-4 rounded-full font-black text-2xl uppercase tracking-wide transition-all transform hover:scale-110 shadow-2xl overflow-hidden mb-6">
+            <button 
+              onClick={handleCtaClick}
+              className="relative bg-gradient-to-r from-green-500 to-cyan-500 hover:from-green-400 hover:to-cyan-400 text-black px-16 py-4 rounded-full font-black text-2xl uppercase tracking-wide transition-all transform hover:scale-110 shadow-2xl overflow-hidden mb-6"
+            >
               <span className="relative z-10">JACK IN NOW</span>
               <div className="absolute inset-0 bg-gradient-to-r from-white to-transparent opacity-30 transform -skew-x-12 -translate-x-full hover:translate-x-full transition-transform duration-700"></div>
             </button>
