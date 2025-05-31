@@ -114,66 +114,123 @@ export const createPool = async (wallet, poolData) => {
             const userBalance = await connection.getBalance(wallet.publicKey);
             console.log('User wallet balance:', `${userBalance / LAMPORTS_PER_SOL} SOL`);
 
-            if (userBalance < betAmountLamports) {
-                throw new Error(`Insufficient balance. You have ${(userBalance / LAMPORTS_PER_SOL).toFixed(4)} SOL but need ${poolData.initialBet.amount} SOL`);
+            if (userBalance < betAmountLamports + 5000) { // Add buffer for transaction fees
+                throw new Error(`Insufficient balance. You have ${(userBalance / LAMPORTS_PER_SOL).toFixed(4)} SOL but need ${poolData.initialBet.amount} SOL plus transaction fees`);
             }
 
-            // Create transfer transaction to escrow
-            const transaction = new Transaction().add(
-                SystemProgram.transfer({
-                    fromPubkey: wallet.publicKey,
-                    toPubkey: escrowWallet,
-                    lamports: betAmountLamports,
-                })
-            );
+            // Transaction retry logic with fresh blockhash
+            let retryCount = 0;
+            const maxRetries = 3;
 
-            // Get recent blockhash and set fee payer
-            const { blockhash } = await connection.getLatestBlockhash();
-            transaction.recentBlockhash = blockhash;
-            transaction.feePayer = wallet.publicKey;
-
-            console.log('3. Requesting wallet signature for escrow transfer...');
-
-            // Sign and send transaction
-            const signedTx = await wallet.signTransaction(transaction);
-            signature = await connection.sendRawTransaction(signedTx.serialize());
-
-            console.log('4. Transaction sent:', signature);
-            console.log('   View on Solana Explorer: https://explorer.solana.com/tx/' + signature + '?cluster=devnet');
-
-            // Confirm transaction with improved strategy
-            try {
-                console.log('5. Confirming transaction...');
-                await connection.confirmTransaction(signature, 'processed'); // Use 'processed' for faster confirmation
-                console.log('5. Transaction confirmed! Initial bet escrowed successfully.');
-            } catch (confirmError) {
-                console.warn('Transaction confirmation timed out, but checking final status...');
-
-                // Even if confirmation times out, check if transaction actually succeeded
+            while (retryCount < maxRetries) {
                 try {
-                    const txResult = await connection.getSignatureStatus(signature);
-                    if (txResult.value && !txResult.value.err) {
-                        console.log('5. Transaction actually succeeded (confirmed by status check)');
-                    } else if (txResult.value && txResult.value.err) {
-                        throw new Error(`Transaction failed: ${JSON.stringify(txResult.value.err)}`);
+                    console.log(`3. Creating transaction (attempt ${retryCount + 1}/${maxRetries})...`);
+
+                    // Create transfer transaction to escrow
+                    const transaction = new Transaction().add(
+                        ComputeBudgetProgram.setComputeUnitPrice({
+                            microLamports: 5000, // Add priority fee for faster processing
+                        }),
+                        SystemProgram.transfer({
+                            fromPubkey: wallet.publicKey,
+                            toPubkey: escrowWallet,
+                            lamports: betAmountLamports,
+                        })
+                    );
+
+                    // Get FRESH blockhash right before signing
+                    console.log('   Fetching fresh blockhash...');
+                    const latestBlockhash = await connection.getLatestBlockhash('finalized');
+                    transaction.recentBlockhash = latestBlockhash.blockhash;
+                    transaction.feePayer = wallet.publicKey;
+
+                    console.log('   Requesting wallet signature...');
+                    console.log('   Blockhash:', latestBlockhash.blockhash.slice(0, 8) + '...');
+
+                    // Sign transaction
+                    const signedTx = await wallet.signTransaction(transaction);
+
+                    console.log('   Sending transaction...');
+                    // Send transaction immediately after signing
+                    signature = await connection.sendRawTransaction(signedTx.serialize(), {
+                        skipPreflight: false,
+                        preflightCommitment: 'finalized',
+                        maxRetries: 3,
+                    });
+
+                    console.log('4. Transaction sent successfully:', signature);
+                    console.log('   View on Solana Explorer: https://explorer.solana.com/tx/' + signature + '?cluster=devnet');
+
+                    // If we get here, transaction was sent successfully
+                    break;
+
+                } catch (txError) {
+                    retryCount++;
+                    console.error(`Transaction attempt ${retryCount} failed:`, txError.message);
+
+                    if (txError.message.includes('Blockhash not found') ||
+                        txError.message.includes('Simulation failed') ||
+                        txError.message.includes('blockhash')) {
+
+                        if (retryCount < maxRetries) {
+                            console.log(`   Blockhash expired, retrying with fresh blockhash... (${retryCount}/${maxRetries})`);
+                            // Wait a bit before retry
+                            await new Promise(resolve => setTimeout(resolve, 1000));
+                            continue;
+                        } else {
+                            throw new Error(`Transaction failed after ${maxRetries} attempts with blockhash issues. Please try again.`);
+                        }
                     } else {
-                        // Transaction might still be processing - proceed anyway since we have the signature
-                        console.log('5. Transaction status unknown, but proceeding with pool creation...');
+                        // Different error, don't retry
+                        throw txError;
                     }
-                } catch (statusError) {
-                    console.warn('Could not check transaction status, proceeding anyway:', statusError.message);
                 }
             }
 
-            // Check balances after transaction
-            const userBalanceAfter = await connection.getBalance(wallet.publicKey);
-            const escrowBalance = await connection.getBalance(escrowWallet);
-            console.log('Balances after transaction:', {
-                userBefore: `${userBalance / LAMPORTS_PER_SOL} SOL`,
-                userAfter: `${userBalanceAfter / LAMPORTS_PER_SOL} SOL`,
-                escrowBalance: `${escrowBalance / LAMPORTS_PER_SOL} SOL`,
-                betAmount: `${betAmountLamports / LAMPORTS_PER_SOL} SOL`
-            });
+            // Confirm transaction with improved strategy
+            if (signature) {
+                try {
+                    console.log('5. Confirming transaction...');
+                    const confirmation = await connection.confirmTransaction(signature, 'confirmed');
+
+                    if (confirmation.value.err) {
+                        throw new Error(`Transaction failed: ${JSON.stringify(confirmation.value.err)}`);
+                    }
+
+                    console.log('5. Transaction confirmed successfully!');
+                } catch (confirmError) {
+                    console.warn('Transaction confirmation timed out, checking final status...');
+
+                    // Even if confirmation times out, check if transaction actually succeeded
+                    try {
+                        const txResult = await connection.getSignatureStatus(signature);
+                        if (txResult.value && !txResult.value.err) {
+                            console.log('5. Transaction actually succeeded (confirmed by status check)');
+                        } else if (txResult.value && txResult.value.err) {
+                            throw new Error(`Transaction failed: ${JSON.stringify(txResult.value.err)}`);
+                        } else {
+                            // Transaction might still be processing - proceed anyway since we have the signature
+                            console.log('5. Transaction status unknown, but proceeding with pool creation...');
+                        }
+                    } catch (statusError) {
+                        console.warn('Could not check transaction status, proceeding anyway:', statusError.message);
+                    }
+                }
+
+                // Check balances after transaction
+                try {
+                    const userBalanceAfter = await connection.getBalance(wallet.publicKey);
+                    const escrowBalance = await connection.getBalance(escrowWallet);
+                    console.log('Balances after transaction:', {
+                        userBefore: `${userBalance / LAMPORTS_PER_SOL} SOL`,
+                        userAfter: `${userBalanceAfter / LAMPORTS_PER_SOL} SOL`,
+                        escrowBalance: `${escrowBalance / LAMPORTS_PER_SOL} SOL`,
+                        betAmount: `${betAmountLamports / LAMPORTS_PER_SOL} SOL`
+                    });
+                } catch (balanceError) {
+                    console.warn('Could not fetch post-transaction balances:', balanceError.message);
+                }
+            }
         }
 
         // Create pool in database
@@ -283,65 +340,129 @@ export const placeBet = async (poolId, betData, wallet) => {
             escrowBalance: `${escrowBeforeBalance / LAMPORTS_PER_SOL} SOL`
         });
 
-        // Create transfer transaction
-        const transaction = new Transaction().add(
-            SystemProgram.transfer({
-                fromPubkey: wallet.publicKey,
-                toPubkey: escrowWallet,
-                lamports: betAmountLamports,
-            })
-        );
+        if (beforeBalance < betAmountLamports + 5000) { // Add buffer for transaction fees
+            throw new Error(`Insufficient balance. You have ${(beforeBalance / LAMPORTS_PER_SOL).toFixed(4)} SOL but need ${(betAmountLamports / LAMPORTS_PER_SOL).toFixed(4)} SOL plus transaction fees`);
+        }
 
-        // Get recent blockhash and set fee payer
-        const { blockhash } = await connection.getLatestBlockhash();
-        transaction.recentBlockhash = blockhash;
-        transaction.feePayer = wallet.publicKey;
+        // Transaction retry logic with fresh blockhash
+        let retryCount = 0;
+        const maxRetries = 3;
+        let signature = null;
 
-        console.log('3. Requesting wallet signature...');
-
-        // Sign and send transaction
-        const signedTx = await wallet.signTransaction(transaction);
-        const signature = await connection.sendRawTransaction(signedTx.serialize());
-
-        console.log('4. Transaction sent:', signature);
-        console.log('   View on Solana Explorer: https://explorer.solana.com/tx/' + signature + '?cluster=devnet');
-
-        // Confirm transaction with improved strategy
-        try {
-            console.log('5. Confirming transaction...');
-            await connection.confirmTransaction(signature, 'processed'); // Use 'processed' for faster confirmation
-            console.log('5. Transaction confirmed!');
-        } catch (confirmError) {
-            console.warn('Transaction confirmation timed out, but checking final status...');
-
-            // Even if confirmation times out, check if transaction actually succeeded
+        while (retryCount < maxRetries) {
             try {
-                const txResult = await connection.getSignatureStatus(signature);
-                if (txResult.value && !txResult.value.err) {
-                    console.log('5. Transaction actually succeeded (confirmed by status check)');
-                } else if (txResult.value && txResult.value.err) {
-                    throw new Error(`Transaction failed: ${JSON.stringify(txResult.value.err)}`);
+                console.log(`3. Creating bet transaction (attempt ${retryCount + 1}/${maxRetries})...`);
+
+                // Create transfer transaction
+                const transaction = new Transaction().add(
+                    ComputeBudgetProgram.setComputeUnitPrice({
+                        microLamports: 5000, // Add priority fee for faster processing
+                    }),
+                    SystemProgram.transfer({
+                        fromPubkey: wallet.publicKey,
+                        toPubkey: escrowWallet,
+                        lamports: betAmountLamports,
+                    })
+                );
+
+                // Get FRESH blockhash right before signing
+                console.log('   Fetching fresh blockhash...');
+                const latestBlockhash = await connection.getLatestBlockhash('finalized');
+                transaction.recentBlockhash = latestBlockhash.blockhash;
+                transaction.feePayer = wallet.publicKey;
+
+                console.log('   Requesting wallet signature...');
+                console.log('   Blockhash:', latestBlockhash.blockhash.slice(0, 8) + '...');
+
+                // Sign transaction
+                const signedTx = await wallet.signTransaction(transaction);
+
+                console.log('   Sending transaction...');
+                // Send transaction immediately after signing
+                signature = await connection.sendRawTransaction(signedTx.serialize(), {
+                    skipPreflight: false,
+                    preflightCommitment: 'finalized',
+                    maxRetries: 3,
+                });
+
+                console.log('4. Transaction sent successfully:', signature);
+                console.log('   View on Solana Explorer: https://explorer.solana.com/tx/' + signature + '?cluster=devnet');
+
+                // If we get here, transaction was sent successfully
+                break;
+
+            } catch (txError) {
+                retryCount++;
+                console.error(`Bet transaction attempt ${retryCount} failed:`, txError.message);
+
+                if (txError.message.includes('Blockhash not found') ||
+                    txError.message.includes('Simulation failed') ||
+                    txError.message.includes('blockhash')) {
+
+                    if (retryCount < maxRetries) {
+                        console.log(`   Blockhash expired, retrying with fresh blockhash... (${retryCount}/${maxRetries})`);
+                        // Wait a bit before retry
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+                        continue;
+                    } else {
+                        throw new Error(`Bet transaction failed after ${maxRetries} attempts with blockhash issues. Please try again.`);
+                    }
                 } else {
-                    // Transaction might still be processing - proceed anyway since we have the signature
-                    console.log('5. Transaction status unknown, but proceeding with bet placement...');
+                    // Different error, don't retry
+                    throw txError;
                 }
-            } catch (statusError) {
-                console.warn('Could not check transaction status, proceeding anyway:', statusError.message);
             }
         }
 
-        // Check balances after transaction
-        const afterBalance = await connection.getBalance(wallet.publicKey);
-        const escrowAfterBalance = await connection.getBalance(escrowWallet);
+        // Confirm transaction with improved strategy
+        if (signature) {
+            try {
+                console.log('5. Confirming transaction...');
+                const confirmation = await connection.confirmTransaction(signature, 'confirmed');
 
-        console.log('6. Balance changes:', {
-            walletBefore: `${beforeBalance / LAMPORTS_PER_SOL} SOL`,
-            walletAfter: `${afterBalance / LAMPORTS_PER_SOL} SOL`,
-            walletChange: `${(afterBalance - beforeBalance) / LAMPORTS_PER_SOL} SOL`,
-            escrowBefore: `${escrowBeforeBalance / LAMPORTS_PER_SOL} SOL`,
-            escrowAfter: `${escrowAfterBalance / LAMPORTS_PER_SOL} SOL`,
-            escrowChange: `${(escrowAfterBalance - escrowBeforeBalance) / LAMPORTS_PER_SOL} SOL`
-        });
+                if (confirmation.value.err) {
+                    throw new Error(`Transaction failed: ${JSON.stringify(confirmation.value.err)}`);
+                }
+
+                console.log('5. Transaction confirmed successfully!');
+            } catch (confirmError) {
+                console.warn('Transaction confirmation timed out, checking final status...');
+
+                // Even if confirmation times out, check if transaction actually succeeded
+                try {
+                    const txResult = await connection.getSignatureStatus(signature);
+                    if (txResult.value && !txResult.value.err) {
+                        console.log('5. Transaction actually succeeded (confirmed by status check)');
+                    } else if (txResult.value && txResult.value.err) {
+                        throw new Error(`Transaction failed: ${JSON.stringify(txResult.value.err)}`);
+                    } else {
+                        // Transaction might still be processing - proceed anyway since we have the signature
+                        console.log('5. Transaction status unknown, but proceeding with bet placement...');
+                    }
+                } catch (statusError) {
+                    console.warn('Could not check transaction status, proceeding anyway:', statusError.message);
+                }
+            }
+
+            // Check balances after transaction
+            try {
+                const afterBalance = await connection.getBalance(wallet.publicKey);
+                const escrowAfterBalance = await connection.getBalance(escrowWallet);
+
+                console.log('6. Balance changes:', {
+                    walletBefore: `${beforeBalance / LAMPORTS_PER_SOL} SOL`,
+                    walletAfter: `${afterBalance / LAMPORTS_PER_SOL} SOL`,
+                    walletChange: `${(afterBalance - beforeBalance) / LAMPORTS_PER_SOL} SOL`,
+                    escrowBefore: `${escrowBeforeBalance / LAMPORTS_PER_SOL} SOL`,
+                    escrowAfter: `${escrowAfterBalance / LAMPORTS_PER_SOL} SOL`,
+                    escrowChange: `${(escrowAfterBalance - escrowBeforeBalance) / LAMPORTS_PER_SOL} SOL`
+                });
+            } catch (balanceError) {
+                console.warn('Could not fetch post-transaction balances:', balanceError.message);
+            }
+        } else {
+            throw new Error('Failed to send transaction after all retry attempts');
+        }
 
         // Send to backend
         const response = await fetch(`${API_URL}/pools/${poolId}/bet`, {
