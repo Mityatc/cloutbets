@@ -558,7 +558,7 @@ function CreatePool() {
                 
                 <div className="grid grid-cols-2 gap-4 mt-4">
                   <div className="bg-white/5 rounded-lg p-3 text-center">
-                    <p className="text-orange-400 text-sm font-medium">Score</p>
+                    <p className="text-orange-400 text-sm font-medium">Upvotes</p>
                     <p className="text-white font-bold text-xl">{redditMetrics.score?.toLocaleString()}</p>
                   </div>
                   <div className="bg-white/5 rounded-lg p-3 text-center">
@@ -720,7 +720,7 @@ function CreatePool() {
                     <h3 className="text-orange-400 font-semibold mb-2">🔥 Reddit Stats</h3>
                     <div className="grid grid-cols-3 gap-2 text-xs">
                       <div className="text-center">
-                        <p className="text-white/60">Score</p>
+                        <p className="text-white/60">Upvotes</p>
                         <p className="text-white font-semibold">{redditMetrics.score?.toLocaleString()}</p>
                       </div>
                       <div className="text-center">
@@ -754,7 +754,7 @@ function CreatePool() {
                           <p>Reddit Metrics: {redditMetrics ? 'Loaded' : 'Not loaded'}</p>
                           {redditMetrics && (
                             <>
-                              <p>Score: {redditMetrics.score}</p>
+                              <p>Upvotes: {redditMetrics.score}</p>
                               <p>Comments: {redditMetrics.num_comments}</p>
                               <p>Subreddit: r/{redditMetrics.subreddit}</p>
                             </>
@@ -891,6 +891,22 @@ function CreatePool() {
                     className="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 text-sm"
                     placeholder={`Target ${metric}`}
             min={minimumTarget}
+            step="1"
+            pattern="[0-9]*"
+            inputMode="numeric"
+            onKeyPress={(e) => {
+              // Only allow numbers
+              if (!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Tab') {
+                e.preventDefault();
+              }
+            }}
+            onPaste={(e) => {
+              // Only allow pasting numbers
+              const paste = (e.clipboardData || window.clipboardData).getData('text');
+              if (!/^\d+$/.test(paste)) {
+                e.preventDefault();
+              }
+            }}
             required
           />
           {parseInt(target) < minimumTarget && target && (
@@ -991,6 +1007,25 @@ function CreatePool() {
                     placeholder="Amount (SOL)"
                 min="0.01"
                 step="0.01"
+                pattern="[0-9]*\.?[0-9]*"
+                inputMode="decimal"
+                onKeyPress={(e) => {
+                  // Only allow numbers, decimal point, and navigation keys
+                  if (!/[0-9.]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Tab') {
+                    e.preventDefault();
+                  }
+                  // Prevent multiple decimal points
+                  if (e.key === '.' && e.target.value.includes('.')) {
+                    e.preventDefault();
+                  }
+                }}
+                onPaste={(e) => {
+                  // Only allow pasting valid decimal numbers
+                  const paste = (e.clipboardData || window.clipboardData).getData('text');
+                  if (!/^\d*\.?\d*$/.test(paste)) {
+                    e.preventDefault();
+                  }
+                }}
                 required
               />
           </div>
