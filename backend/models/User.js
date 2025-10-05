@@ -26,6 +26,13 @@ const userSchema = new mongoose.Schema({
         default: null
     },
 
+    // User role for admin access
+    role: {
+        type: String,
+        enum: ['user', 'admin'],
+        default: 'user'
+    },
+
     // Statistics
     stats: {
         totalBets: {

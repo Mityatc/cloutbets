@@ -8,6 +8,7 @@ import Bet from './models/Bet.js';
 import poolRoutes from './routes/poolRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
 import { autoEndExpiredPools, refreshMetricsForEndingPools } from './controllers/poolController.js';
 import dotenv from 'dotenv';
 
@@ -53,6 +54,7 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost/socialbet', {
 app.use('/api', poolRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api', commentRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Helper function to encode credentials
 function encodeCredentials(clientId, clientSecret) {

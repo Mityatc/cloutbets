@@ -752,4 +752,199 @@ export const getHeartStatus = async (poolId, userWallet) => {
     }
 };
 
+// ===== ADMIN API FUNCTIONS =====
+
+// Admin authentication
+export const verifyAdminAccess = async (walletAddress) => {
+    try {
+        const response = await fetch(`${API_URL}/admin/stats`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ walletAddress })
+        });
+
+        return response.ok;
+    } catch (error) {
+        console.error('Error verifying admin access:', error);
+        return false;
+    }
+};
+
+// Get all users
+export const getAdminUsers = async (page = 1, limit = 50) => {
+    try {
+        const response = await fetch(`${API_URL}/admin/users?page=${page}&limit=${limit}`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to fetch users');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error fetching admin users:', error);
+        throw error;
+    }
+};
+
+// Get user details
+export const getAdminUserDetails = async (walletAddress) => {
+    try {
+        const response = await fetch(`${API_URL}/admin/users/${walletAddress}`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to fetch user details');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error fetching user details:', error);
+        throw error;
+    }
+};
+
+// Update user role
+export const updateAdminUserRole = async (walletAddress, role) => {
+    try {
+        const response = await fetch(`${API_URL}/admin/users/${walletAddress}/role`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ role })
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to update user role');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error updating user role:', error);
+        throw error;
+    }
+};
+
+// Get all pools
+export const getAdminPools = async (page = 1, limit = 50, status = null) => {
+    try {
+        let url = `${API_URL}/admin/pools?page=${page}&limit=${limit}`;
+        if (status) {
+            url += `&status=${status}`;
+        }
+
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to fetch pools');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error fetching admin pools:', error);
+        throw error;
+    }
+};
+
+// Get pool details
+export const getAdminPoolDetails = async (poolId) => {
+    try {
+        const response = await fetch(`${API_URL}/admin/pools/${poolId}`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to fetch pool details');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error fetching pool details:', error);
+        throw error;
+    }
+};
+
+// Update pool status
+export const updateAdminPoolStatus = async (poolId, status) => {
+    try {
+        const response = await fetch(`${API_URL}/admin/pools/${poolId}/status`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ status })
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to update pool status');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error updating pool status:', error);
+        throw error;
+    }
+};
+
+// Get platform statistics
+export const getAdminStats = async () => {
+    try {
+        const response = await fetch(`${API_URL}/admin/stats`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to fetch platform stats');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error fetching admin stats:', error);
+        throw error;
+    }
+};
+
+// Get recent activity
+export const getAdminRecentActivity = async (limit = 20) => {
+    try {
+        const response = await fetch(`${API_URL}/admin/activity?limit=${limit}`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to fetch recent activity');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error('Error fetching recent activity:', error);
+        throw error;
+    }
+};
+
 export { Connection, SystemProgram, Transaction, PublicKey, LAMPORTS_PER_SOL }; 
