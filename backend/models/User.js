@@ -26,11 +26,44 @@ const userSchema = new mongoose.Schema({
         default: null
     },
 
-    // User role for admin access
-    role: {
-        type: String,
-        enum: ['user', 'admin'],
-        default: 'user'
+    // X (Twitter) Authentication
+    xAuth: {
+        userId: {
+            type: String,
+            default: null
+        },
+        username: {
+            type: String,
+            default: null
+        },
+        name: {
+            type: String,
+            default: null
+        },
+        profileImageUrl: {
+            type: String,
+            default: null
+        },
+        verified: {
+            type: Boolean,
+            default: false
+        },
+        followersCount: {
+            type: Number,
+            default: 0
+        },
+        accessToken: {
+            type: String,
+            default: null
+        },
+        refreshToken: {
+            type: String,
+            default: null
+        },
+        tokenExpiresAt: {
+            type: Date,
+            default: null
+        }
     },
 
     // Statistics

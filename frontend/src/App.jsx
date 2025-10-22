@@ -1,12 +1,10 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { ConnectionProvider, WalletProvider } from '@solana/wallet-adapter-react';
 import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
 import { clusterApiUrl } from '@solana/web3.js';
 import { WalletAdapterNetwork } from '@solana/wallet-adapter-base';
 import { PhantomWalletAdapter } from '@solana/wallet-adapter-wallets';
-// TEMPORARY: Import mock wallet provider for standalone testing
-import { MockWalletProvider } from './contexts/MockWalletContext';
 
 // Import wallet adapter CSS
 import '@solana/wallet-adapter-react-ui/styles.css';
@@ -20,11 +18,10 @@ import Layout from './components/Layout';
 import Profile from './components/Profile';
 import Leaderboard from './components/Leaderboard';
 
-// Import admin pages
-import AdminDashboard from './pages/admin/AdminDashboard';
-import ManageUsers from './pages/admin/ManageUsers';
-import ManagePools from './pages/admin/ManagePools';
-import Analytics from './pages/admin/Analytics';
+// Import auth components
+import AuthGuard from './components/AuthGuard';
+import UserProfile from './components/UserProfile';
+import authService from './services/authService';
 
 function App() {
     // Set to 'devnet' or 'mainnet-beta'
@@ -36,59 +33,86 @@ function App() {
         new PhantomWalletAdapter(),
     ], []);
 
-    // TEMPORARY: Check if we're in standalone mode
-    // TODO: Remove this when backend is available
-    const isStandaloneMode = process.env.NODE_ENV === 'development' && 
-                            (window.location.search.includes('standalone=true') || 
-                             localStorage.getItem('cloutbets_standalone') === 'true');
+    // Auth state
+    const [authState, setAuthState] = useState({
+        user: null,
+        isAuthenticated: false,
+        isLoading: false // Don't block app loading
+    });
 
-    if (isStandaloneMode) {
-        console.log('🔧 MOCK: Running in standalone mode with mock wallet');
-        // Use mock wallet provider for standalone testing
-        return (
-            <MockWalletProvider>
-                <Router>
-                    <Layout>
-                        <Routes>
-                            <Route path="/" element={<Home />} />
-                            <Route path="/pools" element={<AllPools />} />
-                            <Route path="/create" element={<CreatePool />} />
-                            <Route path="/pool/:id" element={<PoolDetails />} />
-                            <Route path="/profile" element={<Profile />} />
-                            <Route path="/leaderboard" element={<Leaderboard />} />
-                            
-                            {/* Admin Routes */}
-                            <Route path="/admin/dashboard" element={<AdminDashboard />} />
-                            <Route path="/admin/users" element={<ManageUsers />} />
-                            <Route path="/admin/pools" element={<ManagePools />} />
-                            <Route path="/admin/analytics" element={<Analytics />} />
-                        </Routes>
-                    </Layout>
-                </Router>
-            </MockWalletProvider>
-        );
-    }
+    useEffect(() => {
+        // Subscribe to auth state changes first
+        const unsubscribe = authService.subscribe((state) => {
+            setAuthState({
+                user: state.user,
+                isAuthenticated: state.isAuthenticated,
+                isLoading: false
+            });
+        });
 
-    // ORIGINAL CODE - Real wallet provider for production
+        // Initialize auth service (non-blocking)
+        authService.initialize();
+
+        return unsubscribe;
+    }, []);
+
+    // Handle OAuth callback
+    useEffect(() => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const code = urlParams.get('code');
+        const error = urlParams.get('error');
+
+        if (error) {
+            console.error('OAuth error:', error);
+            // Clean URL
+            window.history.replaceState({}, document.title, window.location.pathname);
+            return;
+        }
+
+        if (code) {
+            handleOAuthCallback(code);
+        }
+    }, []);
+
+    const handleOAuthCallback = async (code) => {
+        try {
+            await authService.handleCallback(code);
+            // Clean URL
+            window.history.replaceState({}, document.title, window.location.pathname);
+        } catch (error) {
+            console.error('OAuth callback error:', error);
+        }
+    };
+
+    const handleLogout = () => {
+        authService.logout();
+    };
+
     return (
         <ConnectionProvider endpoint={endpoint}>
             <WalletProvider wallets={wallets} autoConnect>
                 <WalletModalProvider>
                     <Router>
-                        <Layout>
+                        <Layout 
+                            user={authState.user}
+                            isAuthenticated={authState.isAuthenticated}
+                            onLogout={handleLogout}
+                        >
                             <Routes>
                                 <Route path="/" element={<Home />} />
                                 <Route path="/pools" element={<AllPools />} />
-                                <Route path="/create" element={<CreatePool />} />
+                                <Route path="/create" element={
+                                    <AuthGuard minFollowers={100} showLoginPrompt={true}>
+                                        <CreatePool />
+                                    </AuthGuard>
+                                } />
                                 <Route path="/pool/:id" element={<PoolDetails />} />
-                                <Route path="/profile" element={<Profile />} />
+                                <Route path="/profile" element={
+                                    <AuthGuard showLoginPrompt={true}>
+                                        <Profile />
+                                    </AuthGuard>
+                                } />
                                 <Route path="/leaderboard" element={<Leaderboard />} />
-                                
-                                {/* Admin Routes */}
-                                <Route path="/admin/dashboard" element={<AdminDashboard />} />
-                                <Route path="/admin/users" element={<ManageUsers />} />
-                                <Route path="/admin/pools" element={<ManagePools />} />
-                                <Route path="/admin/analytics" element={<Analytics />} />
                             </Routes>
                         </Layout>
                     </Router>

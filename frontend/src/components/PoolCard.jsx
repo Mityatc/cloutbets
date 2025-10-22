@@ -12,6 +12,8 @@ import HeartButton from './HeartButton';
 import { LikeButton } from './LikeButton';
 import { placeBet } from '../services/api';
 import { YOUTUBE_API_KEY, REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET } from '../config/constants';
+import authService from '../services/authService';
+import XLoginButton from './XLoginButton';
 
 function PoolCard({ pool, onUpdate }) {
   const wallet = useWallet();
@@ -294,6 +296,11 @@ function PoolCard({ pool, onUpdate }) {
   const handleBet = async () => {
     if (!publicKey) {
       setError('Please connect your wallet first');
+      return;
+    }
+
+    if (!authService.isAuthenticated) {
+      setError('Please sign in with X to place bets');
       return;
     }
 
@@ -923,52 +930,64 @@ function PoolCard({ pool, onUpdate }) {
 
       {!isPoolEnded && (
         <>
-          {/* Compact Betting Interface - Responsive */}
-          <div className="mb-2 p-2 bg-white/5 rounded">
-            <div className="grid grid-cols-2 gap-1 sm:gap-2 mb-2">
-              <button
-                onClick={() => setSelectedOption('favor')}
-                disabled={isLoading}
-                className={`p-2 rounded text-xs transition-colors ${
-                  selectedOption === 'favor'
-                    ? 'bg-neon-green text-black'
-                    : 'bg-white/5 hover:bg-white/10 text-white'
-                } disabled:opacity-50`}
-              >
-                🚀 Moonshot
-              </button>
-              <button
-                onClick={() => setSelectedOption('against')}
-                disabled={isLoading}
-                className={`p-2 rounded text-xs transition-colors ${
-                  selectedOption === 'against'
-                    ? 'bg-neon-green text-black'
-                    : 'bg-white/5 hover:bg-white/10 text-white'
-                } disabled:opacity-50`}
-              >
-                💩 No Chance
-              </button>
+          {/* Show betting interface always, but show login prompt if not authenticated */}
+          {!authService.isAuthenticated ? (
+            <div className="mb-2 p-3 bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-blue-500/30 rounded-lg">
+              <div className="text-center">
+                <div className="text-2xl mb-2">🔐</div>
+                <p className="text-blue-300 text-sm mb-3">Sign in with X to place bets and join the action!</p>
+                <XLoginButton size="default" />
+                <p className="text-gray-400 text-xs mt-2">Browse pools freely • Authentication required only for betting</p>
+              </div>
             </div>
-            <div className="flex gap-1 sm:gap-2">
-            <input
-              type="number"
-              value={betAmount}
-              onChange={(e) => setBetAmount(e.target.value)}
-                className="flex-1 p-1 rounded bg-white/5 border border-white/10 text-white text-xs"
-                placeholder="SOL"
-              min="0.01"
-              step="0.01"
-              disabled={isLoading}
-            />
-          <button
-            onClick={handleBet}
-            disabled={!selectedOption || !betAmount || isLoading}
-                className="bg-neon-green text-black px-2 sm:px-3 py-1 rounded font-medium hover:bg-neon-green/90 transition-colors disabled:opacity-50 text-xs"
-          >
-                {isLoading ? 'Betting...' : 'Bet'}
-          </button>
+          ) : (
+            /* Compact Betting Interface - Responsive */
+            <div className="mb-2 p-2 bg-white/5 rounded">
+              <div className="grid grid-cols-2 gap-1 sm:gap-2 mb-2">
+                <button
+                  onClick={() => setSelectedOption('favor')}
+                  disabled={isLoading}
+                  className={`p-2 rounded text-xs transition-colors ${
+                    selectedOption === 'favor'
+                      ? 'bg-neon-green text-black'
+                      : 'bg-white/5 hover:bg-white/10 text-white'
+                  } disabled:opacity-50`}
+                >
+                  🚀 Moonshot
+                </button>
+                <button
+                  onClick={() => setSelectedOption('against')}
+                  disabled={isLoading}
+                  className={`p-2 rounded text-xs transition-colors ${
+                    selectedOption === 'against'
+                      ? 'bg-neon-green text-black'
+                      : 'bg-white/5 hover:bg-white/10 text-white'
+                  } disabled:opacity-50`}
+                >
+                  💩 No Chance
+                </button>
+              </div>
+              <div className="flex gap-1 sm:gap-2">
+              <input
+                type="number"
+                value={betAmount}
+                onChange={(e) => setBetAmount(e.target.value)}
+                  className="flex-1 p-1 rounded bg-white/5 border border-white/10 text-white text-xs"
+                  placeholder="SOL"
+                min="0.01"
+                step="0.01"
+                disabled={isLoading}
+              />
+            <button
+              onClick={handleBet}
+              disabled={!selectedOption || !betAmount || isLoading}
+                  className="bg-neon-green text-black px-2 sm:px-3 py-1 rounded font-medium hover:bg-neon-green/90 transition-colors disabled:opacity-50 text-xs"
+            >
+                  {isLoading ? 'Betting...' : 'Bet'}
+            </button>
+              </div>
             </div>
-          </div>
+          )}
         </>
       )}
 

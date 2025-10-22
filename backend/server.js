@@ -2,13 +2,15 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
+import session from 'express-session';
+import MongoStore from 'connect-mongo';
 import fetch from 'node-fetch';
 import Pool from './models/Pool.js';
 import Bet from './models/Bet.js';
 import poolRoutes from './routes/poolRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
-import adminRoutes from './routes/adminRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 import { autoEndExpiredPools, refreshMetricsForEndingPools } from './controllers/poolController.js';
 import dotenv from 'dotenv';
 
@@ -34,6 +36,28 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Trust proxy for secure cookies behind reverse proxy (Render, Heroku, etc.)
+app.set('trust proxy', 1);
+
+// Session configuration for OAuth authentication
+app.use(session({
+    secret: process.env.SESSION_SECRET || 'fallback-secret-change-in-production',
+    resave: false,
+    saveUninitialized: false,
+    // Use memory store for development (will use MongoDB store when MongoDB is available)
+    store: process.env.NODE_ENV === 'production' ? MongoStore.create({
+        mongoUrl: process.env.MONGODB_URI || 'mongodb://localhost/socialbet',
+        touchAfter: 24 * 3600 // lazy session update
+    }) : undefined, // Use default memory store in development
+    cookie: {
+        secure: process.env.NODE_ENV === 'production', // HTTPS only in production
+        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax', // Cross-site for production
+        maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+        httpOnly: true // Prevent XSS attacks
+    },
+    name: 'cloutbets.sid' // Custom session name
+}));
+
 // Add request logging middleware for debugging
 app.use((req, res, next) => {
     console.log(`[${new Date().toISOString()}] ${req.method} ${req.path}`);
@@ -42,19 +66,24 @@ app.use((req, res, next) => {
     next();
 });
 
-// Connect to MongoDB
-mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost/socialbet', {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-})
-    .then(() => console.log('Connected to MongoDB'))
-    .catch(err => console.error('MongoDB connection error:', err));
+// Connect to MongoDB (commented out for OAuth testing)
+// mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost/socialbet', {
+//     useNewUrlParser: true,
+//     useUnifiedTopology: true,
+// })
+//     .then(() => console.log('Connected to MongoDB'))
+//     .catch(err => console.error('MongoDB connection error:', err));
+
+console.log('MongoDB connection disabled for OAuth testing');
 
 // Routes
 app.use('/api', poolRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api', commentRoutes);
-app.use('/api/admin', adminRoutes);
+app.use('/api/auth', authRoutes);
+
+// OAuth routes (for backward compatibility with existing OAuth server)
+app.use('/auth', authRoutes);
 
 // Helper function to encode credentials
 function encodeCredentials(clientId, clientSecret) {

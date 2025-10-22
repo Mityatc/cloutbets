@@ -3,8 +3,11 @@ import { useState, useEffect } from 'react';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import { WalletBalance } from './WalletBalance';
+import UserProfile from './UserProfile';
+import XLoginButton from './XLoginButton';
+import ErrorBoundary from './ErrorBoundary';
 
-function Navbar() {
+function Navbar({ user, isAuthenticated, onLogout }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { connected } = useWallet();
@@ -113,8 +116,23 @@ function Navbar() {
               <span>Create</span>
             </Link>
 
-            {/* Wallet Section */}
+            {/* User Profile & Wallet Section */}
             <div className="flex items-center space-x-3">
+              {/* Show user profile if authenticated, otherwise show login button */}
+              {isAuthenticated && user ? (
+                <ErrorBoundary>
+                  <UserProfile 
+                    user={user} 
+                    onLogout={onLogout}
+                    className="hidden lg:flex"
+                  />
+                </ErrorBoundary>
+              ) : (
+                <div className="hidden lg:block">
+                  <XLoginButton size="small" />
+                </div>
+              )}
+              
               {connected && (
                 <div className="hidden xl:block">
                   <WalletBalance />
@@ -210,6 +228,24 @@ function Navbar() {
                 </svg>
                 <span>Create Pool</span>
               </Link>
+
+              {/* Mobile User Profile or Login */}
+              <div className="pt-4 border-t border-white/10 mt-4">
+                {isAuthenticated && user ? (
+                  <ErrorBoundary>
+                    <UserProfile 
+                      user={user} 
+                      onLogout={onLogout}
+                      className="w-full"
+                    />
+                  </ErrorBoundary>
+                ) : (
+                  <div className="text-center">
+                    <p className="text-gray-300 text-sm mb-3">Sign in with X to place bets</p>
+                    <XLoginButton size="default" />
+                  </div>
+                )}
+              </div>
 
               {/* Mobile Wallet Balance */}
               {connected && (
